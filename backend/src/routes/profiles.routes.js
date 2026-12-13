@@ -268,11 +268,12 @@ router.patch('/mustahik/:userId/verify', authenticateJWT, requireRole('admin'), 
     }
 
     const pool = getPool();
+    const now = new Date();
     const upd = await pool.query(
       `UPDATE mustahik_profiles
-       SET verification_status = $1, verified_by = $2, verified_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
-       WHERE user_id = $3 RETURNING anonymous_alias`,
-      [status, req.user.id, targetUserId]
+       SET verification_status = $1, verified_by = $2, verified_at = $3, updated_at = $4
+       WHERE user_id = $5 RETURNING anonymous_alias`,
+      [status, req.user.id, now, now, targetUserId]
     );
     if (upd.rowCount === 0) {
       return res.status(404).json({ error: 'Profil mustahik tidak ditemukan.' });

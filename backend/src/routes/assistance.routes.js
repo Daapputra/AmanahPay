@@ -18,14 +18,171 @@ const { recordAuditLog } = require('../utils/audit');
 
 const router = express.Router();
 
-// GET /api/assistance (Mustahik hanya melihat pengajuan miliknya; Admin melihat seluruh pengajuan dengan identitas ter-masking)
+// Daftar khusus 8 Program Penyaluran Bantuan untuk Mustahik (terpisah dari daftar setoran Muzakki)
+const ASSISTANCE_PROGRAMS = [
+  {
+    code: 'BANT-PENDIDIKAN',
+    name: 'Bantuan Biaya Pendidikan & Beasiswa',
+    description: 'Dukungan SPP, seragam, buku, dan biaya pendidikan anak keluarga prasejahtera.',
+    defaultZiswafType: 'infak',
+    defaultCategoryCode: 'INF-PENDIDIKAN',
+  },
+  {
+    code: 'BANT-PANGAN',
+    name: 'Bantuan Pangan & Kebutuhan Pokok',
+    description: 'Paket sembako dan pemenuhan kebutuhan pangan pokok rumah tangga dhuafa.',
+    defaultZiswafType: 'sedekah',
+    defaultCategoryCode: 'SDK-PANGAN',
+  },
+  {
+    code: 'BANT-KESEHATAN',
+    name: 'Bantuan Kesehatan & Pengobatan Darurat',
+    description: 'Biaya rawat inap, obat-obatan, dan pengobatan darurat keluarga prasejahtera.',
+    defaultZiswafType: 'infak',
+    defaultCategoryCode: 'INF-KESEHATAN',
+  },
+  {
+    code: 'BANT-UMKM',
+    name: 'Bantuan Modal Usaha Mikro (UMKM)',
+    description: 'Modal kerja dan peralatan usaha mikro untuk kemandirian ekonomi mustahik.',
+    defaultZiswafType: 'wakaf',
+    defaultCategoryCode: 'WKF-PRODUKTIF',
+  },
+  {
+    code: 'BANT-GHARIMIN',
+    name: 'Bantuan Pelunasan Utang Mendesak (Gharimin)',
+    description: 'Bantuan pelunasan utang halal untuk kebutuhan dasar hidup yang mendesak.',
+    defaultZiswafType: 'zakat',
+    defaultCategoryCode: 'ZKT-MAAL',
+  },
+  {
+    code: 'BANT-BENCANA',
+    name: 'Bantuan Tanggap Bencana & Kemanusiaan',
+    description: 'Logistik darurat, hunian sementara, dan pemulihan pascabencana.',
+    defaultZiswafType: 'sedekah',
+    defaultCategoryCode: 'SDK-BENCANA',
+  },
+  {
+    code: 'BANT-IBNUSABIL',
+    name: 'Bantuan Musafir / Ibnu Sabil',
+    description: 'Bekal perjalanan bagi musafir yang kehabisan biaya dalam perjalanan yang halal.',
+    defaultZiswafType: 'zakat',
+    defaultCategoryCode: 'ZKT-PENGHASILAN',
+  },
+  {
+    code: 'BANT-AIR',
+    name: 'Bantuan Sarana Air Bersih & Sanitasi',
+    description: 'Penyediaan akses air bersih, sumur, dan perbaikan sanitasi layak bagi keluarga.',
+    defaultZiswafType: 'sedekah',
+    defaultCategoryCode: 'SDK-AIR',
+  },
+];
+
+async function resolveCategoryIdByFundingSource(pool, fundingSource, fallbackCategoryId = null) {
+  const source = String(fundingSource || '').toLowerCase();
+  if (['zakat', 'infak', 'sedekah', 'wakaf'].includes(source)) {
+    const preferredCode = {
+      zakat: 'ZKT-MAAL',
+      infak: 'INF-UMUM',
+      sedekah: 'SDK-PANGAN',
+      wakaf: 'WKF-PRODUKTIF',
+    }[source];
+
+    const pref = await pool.query('SELECT id FROM zakat_categories WHERE code = $1', [preferredCode]);
+    if (pref.rowCount > 0) return pref.rows[0].id;
+
+    const byType = await pool.query(
+      'SELECT id FROM zakat_categories WHERE ziswaf_type = $1 ORDER BY id ASC LIMIT 1',
+      [source]
+    );
+    if (byType.rowCount > 0) return byType.rows[0].id;
+  }
+  return fallbackCategoryId;
+}
+
+async function getFundingBalances(pool) {
+  const [txRes, distRes, catRes] = await Promise.all([
+    pool.query('SELECT ziswaf_type, amount, payment_status FROM transactions'),
+    pool.query('SELECT category_id, amount, disbursement_status FROM distributions'),
+    pool.query('SELECT id, ziswaf_type FROM zakat_categories'),
+  ]);
+
+  const catTypeMap = Object.fromEntries(catRes.rows.map((c) => [c.id, c.ziswaf_type]));
+  const balances = {
+    zakat: { collected: 0, distributed: 0, available: 0 },
+    infak: { collected: 0, distributed: 0, available: 0 },
+    sedekah: { collected: 0, distributed: 0, available: 0 },
+    wakaf: { collected: 0, distributed: 0, available: 0 },
+  };
+
+  for (const row of txRes.rows) {
+    if (row.payment_status === 'verified' && balances[row.ziswaf_type]) {
+      balances[row.ziswaf_type].collected += Number(row.amount || 0);
+    }
+  }
+
+  for (const row of distRes.rows) {
+    if (row.disbursement_status === 'completed') {
+      const ztype = catTypeMap[row.category_id];
+      if (ztype && balances[ztype]) {
+        balances[ztype].distributed += Number(row.amount || 0);
+      }
+    }
+  }
+
+  for (const key of Object.keys(balances)) {
+    const raw = balances[key].collected - balances[key].distributed;
+    balances[key].rawBalance = raw;
+    balances[key].available = Math.max(0, raw);
+  }
+
+  return balances;
+}
+
+// GET /api/assistance/fund-balances (Admin: sisa saldo real-time per sumber kas syariah)
+router.get('/fund-balances', authenticateJWT, requireRole('admin'), async (_req, res) => {
+  try {
+    const pool = getPool();
+    const balances = await getFundingBalances(pool);
+    return res.json({
+      updatedAt: new Date().toISOString(),
+      balances,
+    });
+  } catch (err) {
+    console.error('Fund balances error:', err);
+    return res.status(500).json({ error: 'Gagal memuat sisa saldo sumber kas.' });
+  }
+});
+
+// GET /api/assistance/programs (Daftar khusus 8 Program Penyaluran Bantuan untuk Mustahik)
+router.get('/programs', async (_req, res) => {
+  try {
+    const pool = getPool();
+    const catRes = await pool.query('SELECT id, code, ziswaf_type FROM zakat_categories');
+    const codeToCat = Object.fromEntries(catRes.rows.map((c) => [c.code, c]));
+
+    const programs = ASSISTANCE_PROGRAMS.map((prog) => {
+      const cat = codeToCat[prog.defaultCategoryCode];
+      return {
+        ...prog,
+        defaultCategoryId: cat ? cat.id : catRes.rows[0]?.id || 1,
+      };
+    });
+    return res.json({ programs });
+  } catch (err) {
+    console.error('Get assistance programs error:', err);
+    return res.status(500).json({ error: 'Gagal memuat daftar program bantuan.' });
+  }
+});
+
+// GET /api/assistance (Mustahik hanya melihat pengajuan miliknya; Admin melihat seluruh pengajuan dengan identitas tersamar)
 router.get('/', authenticateJWT, requireRole('admin', 'mustahik'), async (req, res) => {
   try {
     const pool = getPool();
     let query = `
       SELECT id, application_code, mustahik_user_id, category_id, requested_amount, urgency_level,
-             purpose_summary, economic_snapshot_enc, supporting_doc_original_name,
-             supporting_doc_path, status, review_notes, reviewed_at, created_at
+             purpose_summary, assistance_program, asnaf_category, economic_snapshot_enc,
+             supporting_doc_original_name, supporting_doc_path, status, review_notes, reviewed_at, created_at
       FROM assistance_applications
       WHERE 1=1
     `;
@@ -38,18 +195,27 @@ router.get('/', authenticateJWT, requireRole('admin', 'mustahik'), async (req, r
 
     query += ' ORDER BY created_at DESC';
 
-    const [result, catRes, mpRes] = await Promise.all([
+    const [result, catRes, mpRes, distRes] = await Promise.all([
       pool.query(query, params),
       pool.query('SELECT id, name, ziswaf_type FROM zakat_categories'),
       pool.query('SELECT user_id, masked_name, anonymous_alias, asnaf_category FROM mustahik_profiles'),
+      pool.query('SELECT application_id, amount, category_id, distribution_code, disbursement_status FROM distributions'),
     ]);
 
     const catMap = Object.fromEntries(catRes.rows.map((c) => [c.id, c]));
     const mpMap = Object.fromEntries(mpRes.rows.map((m) => [m.user_id, m]));
+    const distByApp = {};
+    for (const d of distRes.rows) {
+      if (d.application_id && d.disbursement_status !== 'cancelled') {
+        distByApp[d.application_id] = d;
+      }
+    }
 
     const applications = result.rows.map((row) => {
       const cat = catMap[row.category_id] || {};
       const mp = mpMap[row.mustahik_user_id] || {};
+      const dist = distByApp[row.id] || null;
+      const distCat = dist ? catMap[dist.category_id] || {} : null;
       return {
         id: row.id,
         applicationCode: row.application_code,
@@ -58,10 +224,14 @@ router.get('/', authenticateJWT, requireRole('admin', 'mustahik'), async (req, r
           req.user.role === 'mustahik'
             ? 'Anda (Pribadi)'
             : `${mp.anonymous_alias || 'Mustahik'} (${mp.masked_name || 'Terlindungi'})`,
-        asnafCategory: mp.asnaf_category || '-',
-        categoryName: cat.name || '-',
-        ziswafType: cat.ziswaf_type || 'zakat',
+        asnafCategory: row.asnaf_category || mp.asnaf_category || 'miskin',
+        assistanceProgram: row.assistance_program || cat.name || '-',
+        categoryName: row.assistance_program || cat.name || '-',
+        ziswafType: distCat?.ziswaf_type || cat.ziswaf_type || 'zakat',
+        fundingSourceType: distCat?.ziswaf_type || null,
         requestedAmount: Number(row.requested_amount),
+        approvedAmount: dist ? Number(dist.amount) : null,
+        distributionCode: dist ? dist.distribution_code : null,
         urgencyLevel: row.urgency_level,
         purposeSummary: row.purpose_summary,
         hasSupportingDoc: Boolean(row.supporting_doc_path),
@@ -98,7 +268,12 @@ router.post(
   },
   async (req, res) => {
     try {
-      const categoryId = Number(req.body.categoryId);
+      const programCode = sanitizeText(req.body.programCode || '', 40).toUpperCase();
+      const matchedProgram = ASSISTANCE_PROGRAMS.find((p) => p.code === programCode) || null;
+      const assistanceProgram =
+        sanitizeText(req.body.assistanceProgram || '', 150) || matchedProgram?.name || null;
+
+      let categoryId = Number(req.body.categoryId || 0);
       const requestedAmount = Number(req.body.requestedAmount);
       const urgencyLevel = String(req.body.urgencyLevel || 'normal').toLowerCase();
       const purposeSummary = sanitizeText(req.body.purposeSummary || '', 255);
@@ -108,9 +283,32 @@ router.post(
       const housingStatus = sanitizeText(req.body.housingStatus || '', 120);
       const employmentStatus = sanitizeText(req.body.employmentStatus || '', 120);
       const economicNotes = sanitizeText(req.body.economicNotes || '', 500);
+      const rawAsnaf = sanitizeText(req.body.asnafCategory || '', 40).toLowerCase();
+      const allowedAsnaf = [
+        'fakir',
+        'miskin',
+        'gharimin',
+        'ibnu_sabil',
+        'mualaf',
+        'fisabilillah',
+        'fakir_miskin',
+        'non_asnaf',
+      ];
+      const asnafCategory = allowedAsnaf.includes(rawAsnaf) ? rawAsnaf : 'miskin';
+
+      const pool = getPool();
+
+      if ((!Number.isInteger(categoryId) || categoryId <= 0) && matchedProgram) {
+        const catByCode = await pool.query('SELECT id FROM zakat_categories WHERE code = $1', [
+          matchedProgram.defaultCategoryCode,
+        ]);
+        if (catByCode.rowCount > 0) {
+          categoryId = catByCode.rows[0].id;
+        }
+      }
 
       if (!Number.isInteger(categoryId) || categoryId <= 0) {
-        return res.status(400).json({ error: 'Kategori bantuan wajib dipilih.' });
+        return res.status(400).json({ error: 'Program bantuan wajib dipilih.' });
       }
       if (!isValidPositiveNumber(requestedAmount) || requestedAmount < 50000) {
         return res.status(400).json({ error: 'Nominal pengajuan minimal Rp 50.000.' });
@@ -122,13 +320,15 @@ router.post(
         return res.status(400).json({ error: 'Tujuan pengajuan bantuan wajib diisi.' });
       }
 
-      const pool = getPool();
       const catRes = await pool.query('SELECT id, name FROM zakat_categories WHERE id = $1', [categoryId]);
       if (catRes.rowCount === 0) {
         return res.status(404).json({ error: 'Kategori bantuan tidak ditemukan.' });
       }
+      const finalProgramName = assistanceProgram || catRes.rows[0].name;
 
       const economicSnapshot = {
+        asnafCategory,
+        assistanceProgram: finalProgramName,
         monthlyIncome: Number.isFinite(monthlyIncome) ? monthlyIncome : 0,
         dependents: Number.isFinite(dependents) ? dependents : 1,
         housingStatus: housingStatus || 'Tidak disebutkan',
@@ -140,11 +340,12 @@ router.post(
       const docPath = req.file ? req.file.filename : null;
       const docOriginalName = req.file ? sanitizeText(req.file.originalname, 200) : null;
 
+      const now = new Date();
       const insertRes = await pool.query(
         `INSERT INTO assistance_applications
-          (application_code, mustahik_user_id, category_id, requested_amount, urgency_level, purpose_summary, economic_snapshot_enc, supporting_doc_path, supporting_doc_original_name, status)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'submitted')
-         RETURNING id, application_code, status, created_at`,
+          (application_code, mustahik_user_id, category_id, requested_amount, urgency_level, purpose_summary, assistance_program, asnaf_category, economic_snapshot_enc, supporting_doc_path, supporting_doc_original_name, status, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'submitted', $12, $13)
+         RETURNING id, application_code, assistance_program, asnaf_category, status, created_at`,
         [
           appCode,
           req.user.id,
@@ -152,16 +353,22 @@ router.post(
           requestedAmount,
           urgencyLevel,
           purposeSummary,
+          finalProgramName,
+          asnafCategory,
           encryptSensitive(economicSnapshot),
           docPath,
           docOriginalName,
+          now,
+          now,
         ]
       );
 
-      // Sinkronkan juga profil ekonomi terbaru ke mustahik_profiles (terenkripsi)
+      // Sinkronkan juga profil ekonomi & kategori asnaf terbaru ke mustahik_profiles (terenkripsi)
       await pool.query(
-        `UPDATE mustahik_profiles SET economic_condition_enc = $1, updated_at = CURRENT_TIMESTAMP WHERE user_id = $2`,
-        [encryptSensitive(economicSnapshot), req.user.id]
+        `UPDATE mustahik_profiles
+         SET economic_condition_enc = $1, asnaf_category = $2, updated_at = $3
+         WHERE user_id = $4`,
+        [encryptSensitive(economicSnapshot), asnafCategory, now, req.user.id]
       );
 
       await recordAuditLog({
@@ -326,19 +533,20 @@ router.patch('/:id/review', authenticateJWT, requireRole('admin'), async (req, r
       return res.status(404).json({ error: 'Pengajuan bantuan tidak ditemukan.' });
     }
 
+    const now = new Date();
     await pool.query(
       `UPDATE assistance_applications
-       SET status = $1, review_notes = $2, reviewed_by = $3, reviewed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
-       WHERE id = $4`,
-      [status, reviewNotes, req.user.id, appId]
+       SET status = $1, review_notes = $2, reviewed_by = $3, reviewed_at = $4, updated_at = $5
+       WHERE id = $6`,
+      [status, reviewNotes, req.user.id, now, now, appId]
     );
 
     if (status === 'approved') {
       await pool.query(
         `UPDATE mustahik_profiles
-         SET verification_status = 'verified', verified_by = $1, verified_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
-         WHERE user_id = $2`,
-        [req.user.id, appRes.rows[0].mustahik_user_id]
+         SET verification_status = 'verified', verified_by = $1, verified_at = $2, updated_at = $3
+         WHERE user_id = $4`,
+        [req.user.id, now, now, appRes.rows[0].mustahik_user_id]
       );
     }
 
@@ -367,11 +575,150 @@ router.patch('/:id/review', authenticateJWT, requireRole('admin'), async (req, r
   }
 });
 
+// POST /api/assistance/:id/decide (Admin: keputusan terpadu Setujui & Salurkan dengan pemilihan Sumber Kas Syariah, atau Tolak)
+router.post('/:id/decide', authenticateJWT, requireRole('admin'), async (req, res) => {
+  try {
+    const appId = Number(req.params.id);
+    const decision = String(req.body.decision || '').trim().toLowerCase();
+    const fundingSource = String(req.body.fundingSource || '').trim().toLowerCase();
+    const approvedAmount = Number(req.body.approvedAmount || 0);
+    const disbursementMethod = sanitizeText(req.body.disbursementMethod || 'Transfer Rekening Syariah', 60);
+    const reviewNotes = sanitizeText(req.body.reviewNotes || '', 400);
+
+    if (!Number.isInteger(appId) || !['approve_disburse', 'reject'].includes(decision)) {
+      return res.status(400).json({ error: 'ID pengajuan atau keputusan tidak valid.' });
+    }
+
+    const pool = getPool();
+    const appRes = await pool.query(
+      'SELECT id, application_code, mustahik_user_id, category_id, status FROM assistance_applications WHERE id = $1',
+      [appId]
+    );
+    if (appRes.rowCount === 0) {
+      return res.status(404).json({ error: 'Pengajuan bantuan tidak ditemukan.' });
+    }
+    const appRow = appRes.rows[0];
+    if (['disbursed', 'rejected'].includes(appRow.status)) {
+      return res.status(400).json({ error: 'Pengajuan ini sudah selesai diproses sebelumnya.' });
+    }
+
+    const now = new Date();
+
+    if (decision === 'reject') {
+      await pool.query(
+        `UPDATE assistance_applications
+         SET status = 'rejected', review_notes = $1, reviewed_by = $2, reviewed_at = $3, updated_at = $4
+         WHERE id = $5`,
+        [reviewNotes || 'Pengajuan belum memenuhi kriteria kelayakan saat ini.', req.user.id, now, now, appId]
+      );
+
+      await recordAuditLog({
+        actorUserId: req.user.id,
+        actorRole: req.user.role,
+        action: 'REVIEW_ASSISTANCE_APPLICATION',
+        resourceType: 'assistance_applications',
+        resourceId: appRow.application_code,
+        isSensitiveAccess: false,
+        details: `Menolak pengajuan ${appRow.application_code}`,
+        req,
+      });
+
+      return res.json({
+        message: 'Pengajuan bantuan telah ditolak dan dicatat di Log Audit.',
+        status: 'rejected',
+        reviewedAt: now.toISOString(),
+      });
+    }
+
+    // decision === 'approve_disburse'
+    if (!['zakat', 'infak', 'sedekah', 'wakaf'].includes(fundingSource)) {
+      return res.status(400).json({ error: 'Sumber dana kas syariah wajib dipilih (zakat, infak, sedekah, atau wakaf).' });
+    }
+    if (!isValidPositiveNumber(approvedAmount) || approvedAmount < 10000) {
+      return res.status(400).json({ error: 'Nominal disetujui minimal Rp 10.000.' });
+    }
+
+    // Validasi kecukupan saldo sumber kas secara real-time di backend agar kas tidak minus
+    const balances = await getFundingBalances(pool);
+    const availableBalance = balances[fundingSource]?.available ?? 0;
+    if (availableBalance <= 0 || approvedAmount > availableBalance) {
+      return res.status(400).json({
+        error: 'Saldo kas tidak mencukupi untuk nominal penyaluran ini.',
+        availableBalance,
+      });
+    }
+
+    const resolvedCatId = await resolveCategoryIdByFundingSource(pool, fundingSource, appRow.category_id);
+    const distCode = `DIST-${new Date().getFullYear()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+
+    const distRes = await pool.query(
+      `INSERT INTO distributions
+        (distribution_code, application_id, mustahik_user_id, category_id, amount, disbursement_method, disbursement_status, disbursed_by, disbursed_at, notes, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, 'completed', $7, $8, $9, $10)
+       RETURNING id, distribution_code, amount, disbursement_status, disbursed_at`,
+      [
+        distCode,
+        appRow.id,
+        appRow.mustahik_user_id,
+        resolvedCatId,
+        approvedAmount,
+        disbursementMethod,
+        req.user.id,
+        now,
+        reviewNotes || `Penyaluran dari Dana ${fundingSource.toUpperCase()} untuk ${appRow.application_code}`,
+        now,
+      ]
+    );
+
+    await pool.query(
+      `UPDATE assistance_applications
+       SET status = 'disbursed', review_notes = $1, reviewed_by = $2, reviewed_at = $3, updated_at = $4
+       WHERE id = $5`,
+      [
+        reviewNotes || `Disetujui dan disalurkan dari Sumber Kas ${fundingSource.toUpperCase()}.`,
+        req.user.id,
+        now,
+        now,
+        appRow.id,
+      ]
+    );
+
+    await pool.query(
+      `UPDATE mustahik_profiles
+       SET verification_status = 'verified', verified_by = $1, verified_at = $2, updated_at = $3
+       WHERE user_id = $4`,
+      [req.user.id, now, now, appRow.mustahik_user_id]
+    );
+
+    await recordAuditLog({
+      actorUserId: req.user.id,
+      actorRole: req.user.role,
+      action: 'CREATE_DISTRIBUTION',
+      resourceType: 'distributions',
+      resourceId: distCode,
+      isSensitiveAccess: false,
+      details: `Setujui & salurkan ${distCode} (${appRow.application_code}) dari kas ${fundingSource.toUpperCase()} sebesar Rp ${approvedAmount}`,
+      req,
+    });
+
+    return res.status(201).json({
+      message: `Pengajuan disetujui dan disalurkan melalui Dana ${fundingSource.toUpperCase()}.`,
+      status: 'disbursed',
+      fundingSource,
+      distribution: distRes.rows[0],
+    });
+  } catch (err) {
+    console.error('Decide assistance error:', err);
+    return res.status(500).json({ error: 'Gagal memproses keputusan pengajuan bantuan.' });
+  }
+});
+
 // POST /api/assistance/:id/distribute (Admin menyalurkan dana bantuan)
 router.post('/:id/distribute', authenticateJWT, requireRole('admin'), async (req, res) => {
   try {
     const appId = Number(req.params.id);
     const amount = Number(req.body.amount);
+    const fundingSource = String(req.body.fundingSource || '').trim().toLowerCase();
     const disbursementMethod = sanitizeText(req.body.disbursementMethod || 'Transfer Rekening Syariah', 60);
     const notes = sanitizeText(req.body.notes || '', 300);
 
@@ -392,28 +739,44 @@ router.post('/:id/distribute', authenticateJWT, requireRole('admin'), async (req
       return res.status(400).json({ error: 'Pengajuan harus berstatus approved atau under_review sebelum disalurkan.' });
     }
 
+    const resolvedCatId = await resolveCategoryIdByFundingSource(pool, fundingSource, appRow.category_id);
+    const catTypeRes = await pool.query('SELECT ziswaf_type FROM zakat_categories WHERE id = $1', [resolvedCatId]);
+    const resolvedType = catTypeRes.rows[0]?.ziswaf_type || fundingSource || 'zakat';
+
+    const balances = await getFundingBalances(pool);
+    const availableBalance = balances[resolvedType]?.available ?? 0;
+    if (availableBalance <= 0 || amount > availableBalance) {
+      return res.status(400).json({
+        error: 'Saldo kas tidak mencukupi untuk nominal penyaluran ini.',
+        availableBalance,
+      });
+    }
+
+    const now = new Date();
     const distCode = `DIST-${new Date().getFullYear()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
 
     const distRes = await pool.query(
       `INSERT INTO distributions
-        (distribution_code, application_id, mustahik_user_id, category_id, amount, disbursement_method, disbursement_status, disbursed_by, notes)
-       VALUES ($1, $2, $3, $4, $5, $6, 'completed', $7, $8)
+        (distribution_code, application_id, mustahik_user_id, category_id, amount, disbursement_method, disbursement_status, disbursed_by, disbursed_at, notes, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, 'completed', $7, $8, $9, $10)
        RETURNING id, distribution_code, amount, disbursement_status, disbursed_at`,
       [
         distCode,
         appRow.id,
         appRow.mustahik_user_id,
-        appRow.category_id,
+        resolvedCatId,
         amount,
         disbursementMethod,
         req.user.id,
+        now,
         notes,
+        now,
       ]
     );
 
     await pool.query(
-      `UPDATE assistance_applications SET status = 'disbursed', updated_at = CURRENT_TIMESTAMP WHERE id = $1`,
-      [appRow.id]
+      `UPDATE assistance_applications SET status = 'disbursed', updated_at = $1 WHERE id = $2`,
+      [now, appRow.id]
     );
 
     await recordAuditLog({

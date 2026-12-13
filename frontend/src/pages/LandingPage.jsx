@@ -13,6 +13,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { api } from '../services/api';
+import { formatIDR } from '../utils/format';
 import ZiswafChart from '../components/ZiswafChart';
 import Logo from '../components/Logo';
 import AnimatedNumber from '../components/AnimatedNumber';
@@ -142,17 +143,17 @@ export default function LandingPage() {
         <div className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-28 pt-16 sm:px-8 sm:pb-32 sm:pt-20">
           <div className="grid items-center gap-12 lg:grid-cols-12">
             <div className="lg:col-span-7">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#D4A017]/50 bg-[#033A25]/60 px-3.5 py-1.5 text-xs font-semibold text-[#FDE68A] backdrop-blur-sm">
-                Berbasis Prinsip Digital Amanah dalam Islam
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#D4A017]/50 bg-[#033A25]/60 px-3.5 py-1.5 text-xs font-semibold tracking-wide text-[#FDE68A] backdrop-blur-sm">
+                Amanah Digital • Transparan & Terjaga
               </div>
-              <h1 className="mt-5 text-3xl font-extrabold leading-tight sm:text-5xl">
-                Kelola Zakat, Infak, Sedekah & Wakaf dengan{' '}
-                <span className="text-[#FDE68A]">Privasi Terjaga</span>
+              <h1 className="mt-5 max-w-2xl font-['Plus_Jakarta_Sans'] text-3xl font-extrabold leading-[1.15] tracking-tight sm:text-5xl">
+                Salurkan Zakat, Infak, Sedekah & Wakaf dengan{' '}
+                <span className="font-['Lora'] italic font-bold text-[#FDE68A]">Privasi Terjaga</span>
               </h1>
               <p className="mt-5 max-w-2xl text-base leading-relaxed text-emerald-50/90 sm:text-lg">
-                AmanahZIS menggabungkan transparansi agregat pengelolaan dana umat dengan perlindungan
-                martabat mustahik serta anonimitas muzakki. Data sensitif dienkripsi AES-256-GCM dan
-                setiap akses diaudit secara permanen.
+                Wujudkan kepedulian sosial secara transparan tanpa mengorbankan privasi. AmanahZIS
+                melindungi kerahasiaan identitas donatur serta menjaga martabat setiap penerima
+                manfaat melalui sistem keamanan terenkripsi.
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-4">
                 <Link
@@ -177,22 +178,22 @@ export default function LandingPage() {
                   <span className="text-sm font-bold text-[#FDE68A]">Jaminan Perlindungan Data</span>
                   <Lock className="h-4 w-4 text-[#FDE68A]" />
                 </div>
-                <ul className="mt-4 space-y-3.5 text-sm text-emerald-50">
+                <ul className="mt-4 space-y-3.5 text-sm leading-relaxed text-emerald-50">
                   <li className="flex items-start gap-3">
                     <EyeOff className="mt-0.5 h-4 w-4 shrink-0 text-[#FDE68A]" />
-                    <span>Identitas muzakki disamarkan dari pengguna lain & tampilan publik.</span>
+                    <span>Identitas muzakki disamarkan dan tidak pernah dipublikasikan ke halaman umum.</span>
                   </li>
                   <li className="flex items-start gap-3">
                     <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#FDE68A]" />
-                    <span>Kondisi ekonomi mustahik dienkripsi AES-256-GCM, bukan plaintext.</span>
+                    <span>Data ekonomi mustahik terenkripsi penuh demi menjaga kehormatan penerima.</span>
                   </li>
                   <li className="flex items-start gap-3">
                     <UserCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#FDE68A]" />
-                    <span>RBAC berlapis: hanya admin berwenang yang dapat memverifikasi data sensitif.</span>
+                    <span>Akses data sensitif dibatasi ketat hanya untuk petugas amil yang berwenang.</span>
                   </li>
                   <li className="flex items-start gap-3">
                     <FileCheck2 className="mt-0.5 h-4 w-4 shrink-0 text-[#FDE68A]" />
-                    <span>Log audit permanen & Dasbor Privasi untuk ekspor atau hapus data pribadi.</span>
+                    <span>Setiap akses data tercatat transparan dengan kendali penuh di Dasbor Privasi.</span>
                   </li>
                 </ul>
               </div>
@@ -202,38 +203,44 @@ export default function LandingPage() {
       </section>
 
       {/* Public Aggregate Transparency Section */}
-      <section ref={statsRef} id="transparansi" className="mx-auto max-w-7xl px-4 py-14 sm:px-8">
+      <section ref={statsRef} id="transparansi" className="mx-auto max-w-7xl overflow-x-hidden px-4 py-14 sm:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
+          <div className="max-w-2xl">
             <span className="text-xs font-bold uppercase tracking-wider text-[#044E32]">
-              Transparansi Agregat Tanpa Ekspos Privasi
+              Transparansi Amanah & Terbuka
             </span>
-            <h2 className="mt-1 text-2xl font-bold text-slate-900">Ringkasan Dana Umat AmanahZIS</h2>
+            <h2 className="mt-1 font-['Plus_Jakarta_Sans'] text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+              Ringkasan Dana Umat AmanahZIS
+            </h2>
+            <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+              Pantau penghimpunan dan penyaluran dana umat secara terbuka dalam angka agregat, tanpa
+              pernah menampilkan identitas donatur maupun kondisi penerima manfaat.
+            </p>
           </div>
-          <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-[#044E32]">
-            0 Data Pribadi Ditampilkan ke Publik
+          <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-semibold text-[#044E32]">
+            Tanpa Ekspos Data Pribadi
           </span>
         </div>
 
         <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
             {
-              title: 'Total Zakat Terkumpul',
+              title: 'Saldo Dana Zakat',
               value: Number(summary?.totalZakat || 0),
               color: 'text-[#044E32]',
-              sub: null,
+              subText: `Total masuk: ${formatIDR(summary?.grossZakat || 0)}`,
             },
             {
-              title: 'Total Infak & Sedekah',
+              title: 'Saldo Infak & Sedekah',
               value: Number(summary?.totalInfakSedekah || 0),
               color: 'text-slate-900',
-              sub: null,
+              subText: `Total masuk: ${formatIDR(summary?.grossInfakSedekah || 0)}`,
             },
             {
-              title: 'Total Wakaf Produktif',
+              title: 'Saldo Wakaf Produktif',
               value: Number(summary?.totalWakaf || 0),
               color: 'text-[#8A6508]',
-              sub: null,
+              subText: `Total masuk: ${formatIDR(summary?.grossWakaf || 0)}`,
             },
             {
               title: 'Bantuan Tersalurkan',
@@ -242,17 +249,18 @@ export default function LandingPage() {
               subCount: Number(summary?.totalDistributionsCount || 0),
             },
           ].map((kpi, idx) => (
-            <ScrollReveal key={kpi.title} visible={statsInView} delayMs={idx * 75}>
+            <ScrollReveal key={kpi.title} visible={statsInView} direction="up" delayMs={(idx + 1) * 100}>
               <div className="card-amanah card-hover h-full p-5">
                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                   {kpi.title}
                 </p>
                 <p className={`mt-2 whitespace-nowrap text-xl font-bold tabular-nums xl:text-2xl ${kpi.color}`}>
-                  <AnimatedNumber value={kpi.value} active={statsInView} />
+                  <AnimatedNumber value={kpi.value} duration={1800} active={statsInView} />
                 </p>
+                {kpi.subText && <p className="mt-1 text-xs text-slate-500">{kpi.subText}</p>}
                 {typeof kpi.subCount === 'number' && (
                   <p className="mt-1 text-xs text-slate-500">
-                    <AnimatedNumber value={kpi.subCount} format="number" active={statsInView} /> penyaluran terverifikasi
+                    <AnimatedNumber value={kpi.subCount} format="number" duration={1800} active={statsInView} /> penyaluran terverifikasi
                   </p>
                 )}
               </div>
@@ -267,36 +275,45 @@ export default function LandingPage() {
         )}
       </section>
 
-      {/* Services Section */}
-      <section ref={servicesRef} id="layanan" className="bg-white border-y border-slate-200/80 py-14">
+      {/* Services Section — 4 kartu geser dari Kanan ke Kiri (translate-x-16 -> 0, delay 100-400ms) */}
+      <section ref={servicesRef} id="layanan" className="overflow-x-hidden bg-white border-y border-slate-200/80 py-14">
         <div className="mx-auto max-w-7xl px-4 sm:px-8">
-          <div className="text-center max-w-2xl mx-auto">
+          <div className="mx-auto max-w-2xl text-center">
             <span className="text-xs font-bold uppercase tracking-wider text-[#044E32]">Layanan ZISWAF</span>
-            <h2 className="mt-1 text-2xl font-bold text-slate-900 sm:text-3xl">
+            <h2 className="mt-1 font-['Plus_Jakarta_Sans'] text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
               Ekosistem Pengelolaan Zakat, Infak, Sedekah & Wakaf
             </h2>
+            <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
+              Salurkan setiap kebaikan melalui program terukur yang memudahkan niat ibadah Anda dan
+              menjangkau saudara yang paling membutuhkan.
+            </p>
           </div>
 
           <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
             {[
               {
                 name: 'Zakat Maal & Profesi',
-                desc: 'Penunaian zakat harta, penghasilan, dan fitrah dengan bukti pembayaran resmi yang terlindungi.',
+                desc: 'Tunaikan zakat harta, penghasilan, dan fitrah dengan perhitungan nisab praktis serta bukti pembayaran resmi yang terjaga.',
               },
               {
-                name: 'Infak Terikat',
-                desc: 'Dukungan pendidikan dan pemberdayaan umat dengan pelacakan status transaksi yang jelas.',
+                name: 'Infak Pendidikan & Sosial',
+                desc: 'Dukung beasiswa anak yatim, fasilitas ibadah, dan program pemberdayaan umat dengan status penyaluran yang jelas.',
               },
               {
                 name: 'Sedekah Kemanusiaan',
-                desc: 'Penyaluran pangan pokok dan layanan kesehatan darurat bagi keluarga prasejahtera.',
+                desc: 'Hadirkan paket pangan pokok, air bersih, dan bantuan kesehatan darurat bagi keluarga prasejahtera secara bermartabat.',
               },
               {
                 name: 'Wakaf Produktif',
-                desc: 'Pengelolaan wakaf tunai untuk pemberdayaan ekonomi mikro secara amanah dan akuntabel.',
+                desc: 'Kembangkan wakaf tunai menjadi modal usaha mikro dan sarana umat yang manfaatnya terus mengalir secara berkelanjutan.',
               },
             ].map((item, idx) => (
-              <ScrollReveal key={item.name} visible={servicesInView} delayMs={idx * 75}>
+              <ScrollReveal
+                key={item.name}
+                visible={servicesInView}
+                direction="right-to-left"
+                delayMs={(idx + 1) * 100}
+              >
                 <div className="card-amanah card-hover h-full p-6 hover:border-[#088F5A]/40">
                   <div className="h-2 w-10 rounded-full bg-gradient-to-r from-[#044E32] to-[#088F5A]" />
                   <h3 className="mt-4 text-base font-bold text-slate-900">{item.name}</h3>
@@ -308,15 +325,19 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Privacy Features */}
-      <section ref={privacyRef} id="privasi" className="mx-auto max-w-7xl px-4 py-14 sm:px-8">
+      {/* Privacy Features — 3 kartu geser dari Kiri ke Kanan (-translate-x-16 -> 0, delay 100/250/400ms) */}
+      <section ref={privacyRef} id="privasi" className="mx-auto max-w-7xl overflow-x-hidden px-4 py-14 sm:px-8">
         <div className="max-w-2xl">
           <span className="text-xs font-bold uppercase tracking-wider text-[#044E32]">
-            Arsitektur Privacy-by-Design
+            Perlindungan Data Sejak Awal
           </span>
-          <h2 className="mt-1 text-2xl font-bold text-slate-900 sm:text-3xl">
+          <h2 className="mt-1 font-['Plus_Jakarta_Sans'] text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
             Keunggulan Perlindungan Privasi AmanahZIS
           </h2>
+          <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
+            Kami merancang setiap langkah transaksi agar kerahasiaan donatur dan kehormatan penerima
+            manfaat selalu terlindungi dari awal hingga akhir.
+          </p>
         </div>
 
         <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
@@ -324,29 +345,37 @@ export default function LandingPage() {
             {
               icon: Lock,
               iconColor: 'text-[#044E32]',
-              title: 'Enkripsi AES-256-GCM',
-              desc: 'NIK, nomor telepon, alamat, dan kondisi ekonomi mustahik dienkripsi sebelum disimpan ke database PostgreSQL.',
+              title: 'Data Sensitif Terenkripsi Penuh',
+              desc: 'Identitas pribadi, kontak, alamat, dan kondisi ekonomi mustahik diamankan dengan enkripsi tingkat tinggi sebelum tersimpan di sistem.',
             },
             {
               icon: EyeOff,
               iconColor: 'text-[#8A6508]',
-              title: 'Penyamaran & Anonimisasi',
-              desc: 'Muzakki maupun mustahik direpresentasikan dengan alias anonim. Bahkan staf operasional tanpa otorisasi khusus hanya melihat data tersamar.',
+              title: 'Identitas Tersamar & Bermartabat',
+              desc: 'Nama donatur maupun penerima manfaat diwakili alias anonim sehingga tidak terbuka kepada publik atau pihak yang tidak berwenang.',
             },
             {
               icon: FileCheck2,
               iconColor: 'text-[#044E32]',
-              title: 'Kendali Penuh & Log Audit',
-              desc: 'Setiap pengguna dapat mengekspor data pribadinya, mengajukan penghapusan/anonimisasi, serta memantau riwayat akses akun melalui Dasbor Privasi.',
+              title: 'Kendali Penuh di Tangan Pemilik Data',
+              desc: 'Anda dapat melihat data pribadi, mengunduh salinannya, meminta penghapusan, serta memantau riwayat akses kapan saja melalui Dasbor Privasi.',
             },
           ].map((feat, idx) => {
             const Icon = feat.icon;
+            const privacyDelays = [100, 250, 400];
             return (
-              <ScrollReveal key={feat.title} visible={privacyInView} delayMs={idx * 75}>
+              <ScrollReveal
+                key={feat.title}
+                visible={privacyInView}
+                direction="left-to-right"
+                delayMs={privacyDelays[idx] ?? 100}
+              >
                 <div className="card-amanah card-hover h-full p-6">
                   <Icon className={`h-7 w-7 ${feat.iconColor}`} />
-                  <h3 className="mt-4 text-base font-bold text-slate-900">{feat.title}</h3>
-                  <p className="mt-2 text-sm text-slate-600">{feat.desc}</p>
+                  <h3 className="mt-4 font-['Plus_Jakarta_Sans'] text-base font-bold tracking-tight text-slate-900">
+                    {feat.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-600">{feat.desc}</p>
                 </div>
               </ScrollReveal>
             );
@@ -354,11 +383,11 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Islamic Principles Section */}
+      {/* Islamic Principles Section — 5 kartu naik dari Bawah ke Atas (translate-y-12 -> 0, delay 100-500ms) */}
       <section
         ref={principlesRef}
         id="prinsip-islam"
-        className="relative overflow-hidden border-t-4 border-[#D4A017]/60 bg-gradient-to-b from-[#044E32] via-[#033B26] to-[#022C1C] py-16 sm:py-20 text-white"
+        className="relative overflow-x-hidden overflow-y-hidden border-t-4 border-[#D4A017]/60 bg-gradient-to-b from-[#044E32] via-[#033B26] to-[#022C1C] py-16 sm:py-20 text-white"
       >
         <div className="relative mx-auto max-w-7xl px-4 sm:px-8">
           <div className="relative z-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
@@ -367,13 +396,13 @@ export default function LandingPage() {
                 <BookOpen className="h-4 w-4" />
                 Landasan Syariah & Etika Digital
               </div>
-              <h2 className="mt-2 text-2xl font-bold sm:text-3xl">
+              <h2 className="mt-2 font-['Plus_Jakarta_Sans'] text-2xl font-bold tracking-tight sm:text-3xl">
                 Integrasi Prinsip Islam dalam Desain Sistem
               </h2>
             </div>
-            <p className="max-w-md text-sm text-emerald-100/90">
-              Setiap kontrol keamanan teknis pada AmanahZIS diturunkan langsung dari maqashid syariah
-              dan etika amanah dalam bermuamalah digital.
+            <p className="max-w-md text-sm leading-relaxed text-emerald-100/90">
+              Setiap perlindungan keamanan di AmanahZIS lahir dari nilai maqashid syariah dan etika
+              amanah dalam melayani sesama di era digital.
             </p>
           </div>
 
@@ -403,7 +432,8 @@ export default function LandingPage() {
                 <ScrollReveal
                   key={p.title}
                   visible={principlesInView}
-                  delayMs={idx * 75}
+                  direction="up"
+                  delayMs={(idx + 1) * 100}
                   className="w-full md:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)]"
                 >
                   <div className="group relative h-full overflow-hidden rounded-2xl border border-emerald-400/20 border-t-2 border-t-[#D4A017]/60 bg-gradient-to-br from-[#076B46]/90 via-[#055839]/90 to-[#033F28]/95 p-5 sm:p-6 backdrop-blur-md transition-all duration-300 hover:-translate-y-1.5 hover:border-[#D4A017]/70 hover:shadow-[0_12px_30px_-10px_rgba(212,160,23,0.25)]">

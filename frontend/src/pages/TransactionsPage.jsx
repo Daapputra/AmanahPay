@@ -10,11 +10,14 @@ import {
   Plus,
   ChevronDown,
   ChevronUp,
+  Calculator,
+  EyeOff,
 } from 'lucide-react';
 import Layout from '../components/Layout';
 import Modal from '../components/Modal';
 import SuccessModal from '../components/SuccessModal';
 import Logo from '../components/Logo';
+import ZakatCalculator from '../components/ZakatCalculator';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -46,6 +49,9 @@ export default function TransactionsPage() {
   const [isAnonymousPublic, setIsAnonymousPublic] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
+  // Kalkulator Zakat (Muzakki)
+  const [showCalculator, setShowCalculator] = useState(false);
+
   // Admin Program Management
   const [showProgramManager, setShowProgramManager] = useState(false);
   const [newProgType, setNewProgType] = useState('zakat');
@@ -55,6 +61,8 @@ export default function TransactionsPage() {
   const [savingProg, setSavingProg] = useState(false);
 
   const [receiptModal, setReceiptModal] = useState({ open: false, data: null });
+  // Default mati demi privasi: hanya tampilkan alias Muzakki #MZ-xxxx pada bukti
+  const [showFullNameOnReceipt, setShowFullNameOnReceipt] = useState(false);
   const [successModal, setSuccessModal] = useState({
     open: false,
     title: '',
@@ -226,28 +234,46 @@ export default function TransactionsPage() {
     }
   }
 
+  function handleApplyCalculatedZakat({ amount, targetCategoryCode, label }) {
+    setAmountDisplay(formatThousandID(amount));
+    const matchedCat = categories.find((c) => c.code === targetCategoryCode);
+    if (matchedCat) {
+      setCategoryId(String(matchedCat.id));
+    }
+    setFeedback(
+      `Nominal ${formatIDR(amount)} untuk ${label} telah diterapkan otomatis ke formulir pembayaran.`
+    );
+    setShowCalculator(false);
+  }
+
   async function handleViewReceipt(txId) {
     setError('');
     try {
       const res = await api.get(`/transactions/${txId}/receipt`);
+      setShowFullNameOnReceipt(false);
       setReceiptModal({ open: true, data: res.receipt });
     } catch (err) {
       setError(err.message);
     }
   }
 
-  function downloadReceiptFile(receipt) {
+  function downloadReceiptFile(receipt, includeFullName) {
+    const donorLabel = includeFullName
+      ? `${receipt.muzakkiName} (${receipt.muzakkiAlias})`
+      : `${receipt.muzakkiAlias} [Identitas Disamarkan]`;
+
     const content = [
       '====================================================',
       '        BUKTI PEMBAYARAN ZISWAF - AMANAHZIS         ',
       '====================================================',
       `No. Bukti      : ${receipt.receiptNumber}`,
-      `Nama Muzakki   : ${receipt.muzakkiName} (${receipt.muzakkiAlias})`,
+      `Muzakki        : ${donorLabel}`,
       `Kategori       : ${receipt.categoryName} [${receipt.ziswafType.toUpperCase()}]`,
       `Nominal        : ${formatIDR(receipt.amount)}`,
       `Metode Bayar   : ${receipt.paymentMethod}`,
       `Status         : ${statusLabel(receipt.paymentStatus)}`,
-      `Tanggal        : ${formatDateTime(receipt.createdAt)}`,
+      `Waktu Bayar    : ${formatDateTime(receipt.createdAt)}`,
+      `Waktu Verif    : ${receipt.verifiedAt ? formatDateTime(receipt.verifiedAt) : 'Menunggu Verifikasi'}`,
       receipt.notes ? `Catatan        : ${receipt.notes}` : '',
       '----------------------------------------------------',
       'Prinsip Digital Amanah: Identitas Anda dilindungi',
@@ -301,14 +327,57 @@ export default function TransactionsPage() {
         </div>
       )}
 
-      {/* Muzakki Form */}
+      {/* Muzakki Form + Kalkulator Zakat */}
       {user?.role === 'muzakki' && (
-        <div className="card-amanah mb-8 p-6">
-          <div className="flex items-center gap-2.5">
-            <Wallet className="h-5 w-5 text-[#044E32]" />
-            <h2 className="text-base font-bold text-slate-900">
-              Tunaikan Zakat, Infak, Sedekah atau Wakaf
-            </h2>
+        <>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="inline-flex rounded-xl border border-emerald-900/10 bg-white p-1 shadow-sm">
+              <button
+                type="button"
+                onClick={() => setShowCalculator(false)}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition ${
+                  !showCalculator
+                    ? 'bg-[#044E32] text-white shadow-sm'
+                    : 'text-slate-600 hover:text-[#044E32]'
+                }`}
+              >
+                <Wallet className="h-3.5 w-3.5" /> Form Pembayaran
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowCalculator(true)}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition ${
+                  showCalculator
+                    ? 'bg-[#044E32] text-white shadow-sm'
+                    : 'text-slate-600 hover:text-[#044E32]'
+                }`}
+              >
+                <Calculator className="h-3.5 w-3.5" /> Kalkulator Zakat
+              </button>
+            </div>
+            <p className="text-xs text-slate-500">
+              Bingung menghitung nisab 2,5%? Gunakan <strong className="text-[#044E32]">Kalkulator Zakat</strong>.
+            </p>
+          </div>
+
+          {showCalculator && <ZakatCalculator onApply={handleApplyCalculatedZakat} />}
+
+          <div className="card-amanah mb-8 p-6">
+          <div className="flex items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2.5">
+              <Wallet className="h-5 w-5 text-[#044E32]" />
+              <h2 className="text-base font-bold text-slate-900">
+                Tunaikan Zakat, Infak, Sedekah atau Wakaf
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowCalculator((prev) => !prev)}
+              className="btn-outline py-1.5 px-3 text-xs"
+            >
+              <Calculator className="h-3.5 w-3.5 text-[#044E32]" />
+              {showCalculator ? 'Tutup Kalkulator' : 'Hitung Zakat'}
+            </button>
           </div>
 
           <form onSubmit={handleCreateTransaction} className="mt-5 space-y-4">
@@ -431,6 +500,7 @@ export default function TransactionsPage() {
             </div>
           </form>
         </div>
+        </>
       )}
 
       {/* Admin Program & Category Management */}
@@ -670,7 +740,14 @@ export default function TransactionsPage() {
                       {statusLabel(tx.paymentStatus)}
                     </span>
                   </td>
-                  <td className="py-3 pr-4 text-xs text-slate-500">{formatDateTime(tx.createdAt)}</td>
+                  <td className="py-3 pr-4 text-xs text-slate-500 whitespace-nowrap">
+                    <span className="block text-slate-700">{formatDateTime(tx.createdAt)}</span>
+                    {tx.verifiedAt && (
+                      <span className="block text-[11px] text-[#044E32]">
+                        Verif: {formatDateTime(tx.verifiedAt)}
+                      </span>
+                    )}
+                  </td>
                   <td className="py-3">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <button
@@ -728,10 +805,22 @@ export default function TransactionsPage() {
                   {receiptModal.data.receiptNumber}
                 </span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex items-center justify-between gap-3">
                 <span className="text-slate-600">Muzakki</span>
-                <span className="font-semibold text-slate-900">
-                  {receiptModal.data.muzakkiName} ({receiptModal.data.muzakkiAlias})
+                <span className="text-right font-semibold text-slate-900">
+                  {showFullNameOnReceipt ? (
+                    <>
+                      {receiptModal.data.muzakkiName}{' '}
+                      <span className="text-slate-500">({receiptModal.data.muzakkiAlias})</span>
+                    </>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5">
+                      <span>{receiptModal.data.muzakkiAlias}</span>
+                      <span className="rounded-full border border-emerald-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-[#044E32]">
+                        Disamarkan
+                      </span>
+                    </span>
+                  )}
                 </span>
               </div>
               <div className="flex justify-between">
@@ -750,6 +839,20 @@ export default function TransactionsPage() {
                   {receiptModal.data.paymentMethod} ({statusLabel(receiptModal.data.paymentStatus)})
                 </span>
               </div>
+              <div className="flex justify-between">
+                <span className="text-slate-600">Waktu Pembayaran</span>
+                <span className="font-semibold text-slate-900">
+                  {formatDateTime(receiptModal.data.createdAt)}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-600">Waktu Verifikasi</span>
+                <span className="font-semibold text-[#044E32]">
+                  {receiptModal.data.verifiedAt
+                    ? formatDateTime(receiptModal.data.verifiedAt)
+                    : 'Menunggu Verifikasi'}
+                </span>
+              </div>
               {receiptModal.data.notes && (
                 <div className="flex justify-between">
                   <span className="text-slate-600">Catatan Pribadi</span>
@@ -758,13 +861,41 @@ export default function TransactionsPage() {
               )}
             </div>
 
-            <div className="flex justify-end gap-2">
+            {/* Toggle Anonimitas Identitas pada Bukti Pembayaran (default mati) */}
+            <div className="no-print flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+              <div className="flex items-center gap-2.5">
+                <EyeOff className="h-4 w-4 shrink-0 text-[#044E32]" />
+                <div>
+                  <p className="text-xs font-bold text-slate-800">Tampilkan Nama Lengkap pada Bukti</p>
+                  <p className="text-[11px] text-slate-500">
+                    Nonaktif secara bawaan untuk menjaga privasi (hanya menampilkan alias {receiptModal.data.muzakkiAlias}).
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={showFullNameOnReceipt}
+                onClick={() => setShowFullNameOnReceipt((prev) => !prev)}
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${
+                  showFullNameOnReceipt ? 'bg-[#044E32]' : 'bg-slate-300'
+                }`}
+              >
+                <span
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ${
+                    showFullNameOnReceipt ? 'translate-x-5' : 'translate-x-0'
+                  }`}
+                />
+              </button>
+            </div>
+
+            <div className="no-print flex justify-end gap-2">
               <button type="button" onClick={() => window.print()} className="btn-outline text-xs">
                 <Printer className="h-4 w-4" /> Cetak
               </button>
               <button
                 type="button"
-                onClick={() => downloadReceiptFile(receiptModal.data)}
+                onClick={() => downloadReceiptFile(receiptModal.data, showFullNameOnReceipt)}
                 className="btn-emerald text-xs"
               >
                 <Download className="h-4 w-4" /> Unduh Bukti (.txt)

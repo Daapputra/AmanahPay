@@ -333,3 +333,75 @@ test('9. Complete 22 ZISWAF programs, category filter & Admin program management
     .set('Authorization', `Bearer ${adminToken}`);
   assert.equal(filterByCat.status, 200);
 });
+
+test('10. Dedicated Mustahik assistance programs & Admin Sharia cash source decision updates stats', async () => {
+  const progRes = await request(app).get('/api/assistance/programs');
+  assert.equal(progRes.status, 200);
+  assert.equal(progRes.body.programs.length, 8);
+  const umkmProg = progRes.body.programs.find((p) => p.code === 'BANT-UMKM');
+  assert.ok(umkmProg);
+
+  const beforeStats = await request(app).get('/api/dashboard/public-summary');
+  const beforeWakafDist = beforeStats.body.summary.chartSeries.find((s) => s.type === 'wakaf').distributed;
+  const beforeWakafAvail = beforeStats.body.summary.totalWakaf;
+
+  const submitRes = await request(app)
+    .post('/api/assistance')
+    .set('Authorization', `Bearer ${mustahik1Token}`)
+    .field('programCode', umkmProg.code)
+    .field('assistanceProgram', umkmProg.name)
+    .field('asnafCategory', 'miskin')
+    .field('requestedAmount', '1000000')
+    .field('urgencyLevel', 'normal')
+    .field('purposeSummary', 'Modal gerobak usaha kuliner mikro')
+    .field('monthlyIncome', '800000')
+    .field('dependents', '3');
+  assert.equal(submitRes.status, 201);
+  const newAppId = submitRes.body.application.id;
+
+  // Verify real-time fund balances endpoint & insufficient balance rejection
+  const balRes = await request(app)
+    .get('/api/assistance/fund-balances')
+    .set('Authorization', `Bearer ${adminToken}`);
+  assert.equal(balRes.status, 200);
+  assert.ok(balRes.body.balances.wakaf.available >= 1000000);
+
+  const overBudgetRes = await request(app)
+    .post(`/api/assistance/${newAppId}/decide`)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({
+      decision: 'approve_disburse',
+      fundingSource: 'wakaf',
+      approvedAmount: 999000000,
+    });
+  assert.equal(overBudgetRes.status, 400);
+
+  // Admin decides approve_disburse using Wakaf Produktif cash source
+  const decideRes = await request(app)
+    .post(`/api/assistance/${newAppId}/decide`)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({
+      decision: 'approve_disburse',
+      fundingSource: 'wakaf',
+      approvedAmount: 1000000,
+      disbursementMethod: 'Transfer Rekening Syariah',
+      reviewNotes: 'Disetujui dari kas Wakaf Produktif UMKM.',
+    });
+  assert.equal(decideRes.status, 201);
+  assert.equal(decideRes.body.status, 'disbursed');
+
+  // Verify dashboard public summary chart updated Wakaf distributed amount AND deducted Wakaf available balance
+  const afterStats = await request(app).get('/api/dashboard/public-summary');
+  const afterWakafDist = afterStats.body.summary.chartSeries.find((s) => s.type === 'wakaf').distributed;
+  assert.equal(afterWakafDist, beforeWakafDist + 1000000);
+  assert.equal(afterStats.body.summary.totalWakaf, beforeWakafAvail - 1000000);
+
+  // Mustahik sees approvedAmount and reviewNotes in history
+  const myApps = await request(app)
+    .get('/api/assistance')
+    .set('Authorization', `Bearer ${mustahik1Token}`);
+  const foundApp = myApps.body.applications.find((a) => a.id === newAppId);
+  assert.equal(foundApp.approvedAmount, 1000000);
+  assert.equal(foundApp.assistanceProgram, 'Bantuan Modal Usaha Mikro (UMKM)');
+  assert.equal(foundApp.fundingSourceType, 'wakaf');
+});

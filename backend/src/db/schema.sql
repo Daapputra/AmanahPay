@@ -90,6 +90,8 @@ CREATE TABLE IF NOT EXISTS assistance_applications (
   requested_amount NUMERIC(15, 2) NOT NULL CHECK (requested_amount > 0),
   urgency_level VARCHAR(20) NOT NULL DEFAULT 'normal' CHECK (urgency_level IN ('normal', 'tinggi', 'darurat')),
   purpose_summary VARCHAR(255) NOT NULL,
+  assistance_program VARCHAR(150),
+  asnaf_category VARCHAR(40),
   economic_snapshot_enc TEXT NOT NULL,
   supporting_doc_path VARCHAR(255),
   supporting_doc_original_name VARCHAR(255),

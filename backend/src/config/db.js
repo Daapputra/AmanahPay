@@ -31,6 +31,7 @@ async function initDatabase({ forceMemory = false } = {}) {
     poolInstance = new Pool({
       connectionString: env.DATABASE_URL,
       ssl: env.NODE_ENV === 'production' ? { rejectUnauthorized: true } : false,
+      options: '-c timezone=Asia/Jakarta',
     });
     // Verify connection; if local dev server cannot reach PostgreSQL, fail fast or throw clearly
     await poolInstance.query('SELECT 1');
@@ -38,6 +39,14 @@ async function initDatabase({ forceMemory = false } = {}) {
 
   const schemaSql = fs.readFileSync(path.join(__dirname, '../db/schema.sql'), 'utf8');
   await poolInstance.query(schemaSql);
+
+  // Migrasi aman untuk database PostgreSQL yang sudah berjalan sebelumnya
+  await poolInstance.query(
+    'ALTER TABLE assistance_applications ADD COLUMN IF NOT EXISTS assistance_program VARCHAR(150)'
+  );
+  await poolInstance.query(
+    'ALTER TABLE assistance_applications ADD COLUMN IF NOT EXISTS asnaf_category VARCHAR(40)'
+  );
 
   return { pool: poolInstance, mode: activeMode };
 }

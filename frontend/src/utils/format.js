@@ -48,10 +48,16 @@ export function groupCategoriesByType(categories = []) {
 
 export function formatDateTime(value) {
   if (!value) return '-';
-  return new Intl.DateTimeFormat('id-ID', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
+  const formatted = new Intl.DateTimeFormat('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: 'Asia/Jakarta',
   }).format(new Date(value));
+  return `${formatted} WIB`;
 }
 
 export function formatDate(value) {
@@ -68,8 +74,8 @@ export const STATUS_LABELS = {
   rejected: 'Ditolak',
   approved: 'Disetujui',
   disbursed: 'Tersalurkan',
-  submitted: 'Diajukan',
-  under_review: 'Sedang Ditinjau',
+  submitted: 'Menunggu Verifikasi',
+  under_review: 'Menunggu Verifikasi',
   completed: 'Selesai',
   cancelled: 'Dibatalkan',
   scheduled: 'Dijadwalkan',

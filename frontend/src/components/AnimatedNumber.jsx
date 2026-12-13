@@ -11,7 +11,7 @@ function easeOutCubic(t) {
  * Ketika `active` bernilai false, angka bertahan di 0 dan baru mulai menghitung
  * saat `active` berubah menjadi true (mis. ketika masuk ke viewport via IntersectionObserver).
  */
-export function useCountUp(target, duration = 1200, active = true) {
+export function useCountUp(target, duration = 1800, active = true) {
   const safeTarget = Number.isFinite(Number(target)) ? Number(target) : 0;
   const [value, setValue] = useState(0);
   const fromRef = useRef(0);
@@ -67,7 +67,7 @@ export function useCountUp(target, duration = 1200, active = true) {
 export default function AnimatedNumber({
   value,
   format = 'currency',
-  duration = 1200,
+  duration = 1800,
   active,
   triggerOnScroll = false,
   className = '',

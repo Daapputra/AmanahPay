@@ -60,12 +60,26 @@ async function buildAggregateStats(pool) {
     type,
     collected: vals.collected,
     distributed: vals.distributed,
+    available: Math.max(0, vals.collected - vals.distributed),
   }));
 
+  // Sisa saldo aktual per sumber kas (Terkumpul Terverifikasi - Tersalurkan)
+  const availableZakat = Math.max(0, byType.zakat.collected - byType.zakat.distributed);
+  const availableInfak = Math.max(0, byType.infak.collected - byType.infak.distributed);
+  const availableSedekah = Math.max(0, byType.sedekah.collected - byType.sedekah.distributed);
+  const availableInfakSedekah = availableInfak + availableSedekah;
+  const availableWakaf = Math.max(0, byType.wakaf.collected - byType.wakaf.distributed);
+
   return {
-    totalZakat,
-    totalInfakSedekah,
-    totalWakaf,
+    // Saldo kas aktif (otomatis berkurang saat dana disalurkan ke mustahik)
+    totalZakat: availableZakat,
+    totalInfakSedekah: availableInfakSedekah,
+    totalWakaf: availableWakaf,
+    totalAvailable: availableZakat + availableInfakSedekah + availableWakaf,
+    // Total bruto terkumpul historis
+    grossZakat: totalZakat,
+    grossInfakSedekah: totalInfakSedekah,
+    grossWakaf: totalWakaf,
     totalCollected: totalZakat + totalInfakSedekah + totalWakaf,
     totalTransactions,
     verifiedTransactions,

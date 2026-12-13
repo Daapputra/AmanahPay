@@ -30,7 +30,7 @@ export default function Layout({ title, subtitle, children }) {
       : '/mustahik/dashboard';
 
   const navItems = [
-    { to: dashboardPath, label: 'Dashboard', icon: LayoutDashboard, roles: ['admin', 'muzakki', 'mustahik'] },
+    { to: dashboardPath, label: 'Dasbor', icon: LayoutDashboard, roles: ['admin', 'muzakki', 'mustahik'] },
     { to: '/transactions', label: 'Manajemen Transaksi', icon: Wallet, roles: ['admin', 'muzakki'] },
     { to: '/assistance', label: 'Pengajuan Bantuan', icon: HandHeart, roles: ['admin', 'mustahik'] },
     { to: '/privacy', label: 'Dasbor Privasi', icon: Lock, roles: ['admin', 'muzakki', 'mustahik'] },

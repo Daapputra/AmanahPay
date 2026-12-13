@@ -130,21 +130,21 @@ export default function AdminDashboard() {
       {/* KPI Cards: 3 kolom di layar laptop agar nominal tidak patah, 5 kolom penuh di layar lebar */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
         <StatCard
-          title="Dana Zakat"
+          title="Saldo Dana Zakat"
           value={Number(summary?.totalZakat || 0)}
-          subtitle="Terverifikasi"
+          subtitle={`Terkumpul: ${formatIDR(summary?.grossZakat || 0)}`}
           icon={Coins}
         />
         <StatCard
-          title="Infak & Sedekah"
+          title="Saldo Infak & Sedekah"
           value={Number(summary?.totalInfakSedekah || 0)}
-          subtitle="Terverifikasi"
+          subtitle={`Terkumpul: ${formatIDR(summary?.grossInfakSedekah || 0)}`}
           icon={HandHeart}
         />
         <StatCard
-          title="Total Wakaf"
+          title="Saldo Wakaf"
           value={Number(summary?.totalWakaf || 0)}
-          subtitle="Wakaf produktif"
+          subtitle={`Terkumpul: ${formatIDR(summary?.grossWakaf || 0)}`}
           icon={Landmark}
           accent="gold"
         />

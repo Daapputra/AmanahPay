@@ -245,10 +245,11 @@ router.post('/', authenticateJWT, requireRole('muzakki'), async (req, res) => {
     const category = catRes.rows[0];
     const receiptNumber = `ZIS-${new Date().getFullYear()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
 
+    const now = new Date();
     const insertRes = await pool.query(
       `INSERT INTO transactions
-        (receipt_number, muzakki_user_id, category_id, ziswaf_type, amount, payment_method, payment_status, is_anonymous_public, notes_enc)
-       VALUES ($1, $2, $3, $4, $5, $6, 'pending', $7, $8)
+        (receipt_number, muzakki_user_id, category_id, ziswaf_type, amount, payment_method, payment_status, is_anonymous_public, notes_enc, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, 'pending', $7, $8, $9, $10)
        RETURNING id, receipt_number, ziswaf_type, amount, payment_method, payment_status, created_at`,
       [
         receiptNumber,
@@ -259,6 +260,8 @@ router.post('/', authenticateJWT, requireRole('muzakki'), async (req, res) => {
         paymentMethod,
         Boolean(isAnonymousPublic),
         encryptSensitive(notes || null),
+        now,
+        now,
       ]
     );
 
@@ -310,11 +313,12 @@ router.patch('/:id/status', authenticateJWT, requireRole('admin'), async (req, r
       return res.status(404).json({ error: 'Transaksi tidak ditemukan.' });
     }
 
+    const now = new Date();
     await pool.query(
       `UPDATE transactions
-       SET payment_status = $1, verified_by = $2, verified_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
-       WHERE id = $3`,
-      [status, req.user.id, txId]
+       SET payment_status = $1, verified_by = $2, verified_at = $3, updated_at = $4
+       WHERE id = $5`,
+      [status, req.user.id, status === 'pending' ? null : now, now, txId]
     );
 
     await recordAuditLog({
