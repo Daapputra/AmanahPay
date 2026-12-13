@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { FileSearch, ShieldAlert, Lock } from 'lucide-react';
 import Layout from '../components/Layout';
 import { api } from '../services/api';
-import { formatDateTime } from '../utils/format';
+import { formatDateTime, ROLE_LABELS, auditActionLabel } from '../utils/format';
 
 export default function AuditLogPage() {
   const [logs, setLogs] = useState([]);
@@ -33,7 +33,7 @@ export default function AuditLogPage() {
 
   return (
     <Layout
-      title="Audit Log Sistem"
+      title="Log Audit Sistem"
       subtitle="Rekam jejak permanen seluruh aktivitas, perubahan data, dan akses informasi sensitif"
     >
       {error && (
@@ -44,9 +44,9 @@ export default function AuditLogPage() {
 
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
         <div className="flex items-center gap-3">
-          <Lock className="h-5 w-5 text-[#047857]" />
+          <Lock className="h-5 w-5 text-[#044E32]" />
           <p className="text-xs sm:text-sm font-medium text-slate-700">
-            {notice || 'Catatan audit bersifat append-only dan tidak dapat dimodifikasi atau dihapus.'}
+            {notice || 'Catatan audit bersifat permanen (hanya-tambah) dan tidak dapat dimodifikasi atau dihapus.'}
           </p>
         </div>
       </div>
@@ -54,7 +54,7 @@ export default function AuditLogPage() {
       <div className="card-amanah p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <FileSearch className="h-5 w-5 text-[#047857]" />
+            <FileSearch className="h-5 w-5 text-[#044E32]" />
             <h2 className="text-base font-bold text-slate-900">Log Aktivitas & Akses Sensitif</h2>
           </div>
 
@@ -72,18 +72,18 @@ export default function AuditLogPage() {
               onChange={(e) => setActorRole(e.target.value)}
               className="input-amanah w-auto py-1.5 text-xs"
             >
-              <option value="">Semua Role</option>
+              <option value="">Semua Peran</option>
               <option value="admin">Admin</option>
               <option value="muzakki">Muzakki</option>
               <option value="mustahik">Mustahik</option>
-              <option value="anonymous">Anonymous</option>
+              <option value="anonymous">Anonim</option>
             </select>
             <label className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
               <input
                 type="checkbox"
                 checked={sensitiveOnly}
                 onChange={(e) => setSensitiveOnly(e.target.checked)}
-                className="h-3.5 w-3.5 rounded text-[#047857]"
+                className="h-3.5 w-3.5 rounded text-[#044E32]"
               />
               Hanya Akses Sensitif
             </label>
@@ -111,9 +111,14 @@ export default function AuditLogPage() {
                   <td className="py-3 pr-4 whitespace-nowrap text-slate-500">{formatDateTime(log.created_at)}</td>
                   <td className="py-3 pr-4">
                     <span className="font-bold text-slate-900">{log.actor_alias || 'Sistem/Anonim'}</span>
-                    <span className="block text-[11px] uppercase text-slate-400">{log.actor_role}</span>
+                    <span className="block text-[11px] uppercase text-slate-400">
+                      {ROLE_LABELS[log.actor_role] || log.actor_role}
+                    </span>
                   </td>
-                  <td className="py-3 pr-4 font-mono font-bold text-slate-800">{log.action}</td>
+                  <td className="py-3 pr-4">
+                    <span className="font-bold text-slate-800">{auditActionLabel(log.action)}</span>
+                    <span className="block font-mono text-[10px] text-slate-400">{log.action}</span>
+                  </td>
                   <td className="py-3 pr-4 text-slate-600">
                     {log.resource_type}
                     {log.resource_id ? ` #${log.resource_id}` : ''}

@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import Layout from '../components/Layout';
 import Modal from '../components/Modal';
+import SuccessModal from '../components/SuccessModal';
+import Logo from '../components/Logo';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -21,8 +23,7 @@ import {
   formatThousandID,
   parseDigitsToNumber,
   groupCategoriesByType,
-  STATUS_STYLES,
-} from '../utils/format';
+  STATUS_STYLES, statusLabel, requestTypeLabel } from '../utils/format';
 
 const QUICK_NOMINALS = [50000, 100000, 250000, 500000, 1000000];
 
@@ -54,6 +55,14 @@ export default function TransactionsPage() {
   const [savingProg, setSavingProg] = useState(false);
 
   const [receiptModal, setReceiptModal] = useState({ open: false, data: null });
+  const [successModal, setSuccessModal] = useState({
+    open: false,
+    title: '',
+    message: '',
+    reference: null,
+    details: [],
+    primaryAction: null,
+  });
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState('');
 
@@ -121,6 +130,29 @@ export default function TransactionsPage() {
       });
       setFeedback(res.message);
       setNotes('');
+      const createdTx = res.transaction;
+      setSuccessModal({
+        open: true,
+        title: 'Pembayaran ZISWAF Berhasil Dikirim',
+        message:
+          'Terima kasih atas amanah Anda. Transaksi telah dicatat secara terenkripsi dan sedang menunggu verifikasi admin.',
+        reference: { label: 'Nomor Bukti Transaksi', value: createdTx?.receiptNumber },
+        details: [
+          { label: 'Program ZISWAF', value: createdTx?.categoryName || selectedCategoryObj?.name || '-' },
+          { label: 'Nominal', value: formatIDR(numericAmount), highlight: true },
+          { label: 'Metode Pembayaran', value: paymentMethod },
+          { label: 'Status', value: statusLabel(createdTx?.paymentStatus || 'pending') },
+        ],
+        primaryAction: createdTx?.id
+          ? {
+              label: 'Lihat Bukti Bayar',
+              onClick: () => {
+                setSuccessModal((prev) => ({ ...prev, open: false }));
+                handleViewReceipt(createdTx.id);
+              },
+            }
+          : null,
+      });
       await loadData();
     } catch (err) {
       setError(err.message);
@@ -167,11 +199,27 @@ export default function TransactionsPage() {
     }
   }
 
-  async function handleUpdateStatus(txId, status) {
+  async function handleUpdateStatus(tx, status) {
     setError('');
     try {
-      const res = await api.patch(`/transactions/${txId}/status`, { status });
+      const res = await api.patch(`/transactions/${tx.id}/status`, { status });
       setFeedback(res.message);
+      setSuccessModal({
+        open: true,
+        title: status === 'verified' ? 'Pembayaran Berhasil Diverifikasi' : 'Status Transaksi Diperbarui',
+        message:
+          status === 'verified'
+            ? 'Dana ZISWAF telah diverifikasi dan masuk ke perhitungan agregat dasbor.'
+            : 'Status pembayaran telah diperbarui dan tercatat di Log Audit sistem.',
+        reference: { label: 'Nomor Bukti', value: tx.receiptNumber },
+        details: [
+          { label: 'Muzakki', value: tx.donorDisplay },
+          { label: 'Program', value: tx.categoryName },
+          { label: 'Nominal', value: formatIDR(tx.amount), highlight: true },
+          { label: 'Status Baru', value: statusLabel(status) },
+        ],
+        primaryAction: null,
+      });
       await loadData();
     } catch (err) {
       setError(err.message);
@@ -198,7 +246,7 @@ export default function TransactionsPage() {
       `Kategori       : ${receipt.categoryName} [${receipt.ziswafType.toUpperCase()}]`,
       `Nominal        : ${formatIDR(receipt.amount)}`,
       `Metode Bayar   : ${receipt.paymentMethod}`,
-      `Status         : ${receipt.paymentStatus.toUpperCase()}`,
+      `Status         : ${statusLabel(receipt.paymentStatus)}`,
       `Tanggal        : ${formatDateTime(receipt.createdAt)}`,
       receipt.notes ? `Catatan        : ${receipt.notes}` : '',
       '----------------------------------------------------',
@@ -257,7 +305,7 @@ export default function TransactionsPage() {
       {user?.role === 'muzakki' && (
         <div className="card-amanah mb-8 p-6">
           <div className="flex items-center gap-2.5">
-            <Wallet className="h-5 w-5 text-[#047857]" />
+            <Wallet className="h-5 w-5 text-[#044E32]" />
             <h2 className="text-base font-bold text-slate-900">
               Tunaikan Zakat, Infak, Sedekah atau Wakaf
             </h2>
@@ -275,7 +323,7 @@ export default function TransactionsPage() {
                   className="input-amanah"
                 >
                   {groupedActiveCategories.map((group) => (
-                    <optgroup key={group.type} label={`--- ${group.label.toUpperCase()} ---`}>
+                    <optgroup key={group.type} label={group.label}>
                       {group.items.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.name}
@@ -296,7 +344,7 @@ export default function TransactionsPage() {
                   Nominal (Rp)
                 </label>
                 <div className="relative">
-                  <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-xs font-bold text-slate-500">
+                  <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-sm font-bold text-slate-500">
                     Rp
                   </span>
                   <input
@@ -306,7 +354,7 @@ export default function TransactionsPage() {
                     value={amountDisplay}
                     onChange={handleNominalInputChange}
                     placeholder="500.000"
-                    className="input-amanah pl-10 font-semibold text-slate-900"
+                    className="input-amanah pl-12 font-semibold tabular-nums text-slate-900"
                   />
                 </div>
 
@@ -321,8 +369,8 @@ export default function TransactionsPage() {
                         onClick={() => handleQuickSelectNominal(nom)}
                         className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
                           isSelected
-                            ? 'border-[#047857] bg-[#047857] text-white shadow-sm'
-                            : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-[#047857]/50 hover:bg-emerald-50/60'
+                            ? 'border-[#044E32] bg-[#044E32] text-white shadow-sm'
+                            : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-[#044E32]/50 hover:bg-emerald-50/60'
                         }`}
                       >
                         Rp {formatThousandID(nom)}
@@ -369,7 +417,7 @@ export default function TransactionsPage() {
                   type="checkbox"
                   checked={isAnonymousPublic}
                   onChange={(e) => setIsAnonymousPublic(e.target.checked)}
-                  className="h-4 w-4 rounded border-slate-300 text-[#047857]"
+                  className="h-4 w-4 rounded border-slate-300 text-[#044E32]"
                 />
                 <label htmlFor="anonCheck" className="text-xs text-slate-600">
                   Anonimkan identitas saya pada statistik dan pelaporan eksternal (direkomendasikan).
@@ -390,7 +438,7 @@ export default function TransactionsPage() {
         <div className="card-amanah mb-6 p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <Layers className="h-5 w-5 text-[#047857]" />
+              <Layers className="h-5 w-5 text-[#044E32]" />
               <div>
                 <h2 className="text-base font-bold text-slate-900">
                   Manajemen Program & Kategori ZISWAF ({allCategories.length} Program)
@@ -488,7 +536,7 @@ export default function TransactionsPage() {
                 {groupCategoriesByType(allCategories).map((group) => (
                   <div key={group.type} className="rounded-xl border border-slate-200 p-3.5">
                     <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                      <span className="text-xs font-bold uppercase tracking-wider text-[#047857]">
+                      <span className="text-xs font-bold uppercase tracking-wider text-[#044E32]">
                         {group.label}
                       </span>
                       <span className="text-[11px] font-semibold text-slate-500">
@@ -510,7 +558,7 @@ export default function TransactionsPage() {
                             onClick={() => handleToggleProgramActive(item)}
                             className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
                               item.is_active
-                                ? 'border-emerald-200 bg-emerald-50 text-[#047857]'
+                                ? 'border-emerald-200 bg-emerald-50 text-[#044E32]'
                                 : 'border-slate-200 bg-slate-200/70 text-slate-600'
                             }`}
                           >
@@ -558,7 +606,7 @@ export default function TransactionsPage() {
             >
               <option value="">Semua Program / Kategori</option>
               {groupedFilterCategories.map((group) => (
-                <optgroup key={group.type} label={group.label.toUpperCase()}>
+                <optgroup key={group.type} label={group.label}>
                   {group.items.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
@@ -574,9 +622,9 @@ export default function TransactionsPage() {
               className="input-amanah w-auto py-1.5 text-xs"
             >
               <option value="">Semua Status</option>
-              <option value="pending">Pending</option>
-              <option value="verified">Verified</option>
-              <option value="rejected">Rejected</option>
+              <option value="pending">Menunggu Verifikasi</option>
+              <option value="verified">Terverifikasi</option>
+              <option value="rejected">Ditolak</option>
             </select>
           </div>
         </div>
@@ -612,14 +660,14 @@ export default function TransactionsPage() {
                       {tx.ziswafType} · {tx.paymentMethod}
                     </span>
                   </td>
-                  <td className="py-3 pr-4 font-bold text-[#047857]">{formatIDR(tx.amount)}</td>
+                  <td className="py-3 pr-4 font-bold text-[#044E32]">{formatIDR(tx.amount)}</td>
                   <td className="py-3 pr-4">
                     <span
                       className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                         STATUS_STYLES[tx.paymentStatus] || ''
                       }`}
                     >
-                      {tx.paymentStatus}
+                      {statusLabel(tx.paymentStatus)}
                     </span>
                   </td>
                   <td className="py-3 pr-4 text-xs text-slate-500">{formatDateTime(tx.createdAt)}</td>
@@ -636,15 +684,15 @@ export default function TransactionsPage() {
                         <>
                           <button
                             type="button"
-                            onClick={() => handleUpdateStatus(tx.id, 'verified')}
-                            className="inline-flex items-center gap-1 rounded-lg bg-[#047857] px-2.5 py-1 text-xs font-semibold text-white"
+                            onClick={() => handleUpdateStatus(tx, 'verified')}
+                            className="inline-flex items-center gap-1 rounded-lg bg-[#044E32] px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-[#088F5A]"
                           >
                             <CheckCircle2 className="h-3.5 w-3.5" /> Verifikasi
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleUpdateStatus(tx.id, 'rejected')}
-                            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700"
+                            onClick={() => handleUpdateStatus(tx, 'rejected')}
+                            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 transition hover:bg-rose-100"
                           >
                             <XCircle className="h-3.5 w-3.5" /> Tolak
                           </button>
@@ -668,9 +716,15 @@ export default function TransactionsPage() {
         {receiptModal.data && (
           <div className="space-y-4">
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-5 space-y-2.5 text-sm">
-              <div className="flex justify-between border-b border-emerald-200 pb-2">
-                <span className="font-bold text-[#047857]">{receiptModal.data.issuedBy}</span>
-                <span className="font-mono font-bold text-slate-900">
+              <div className="flex items-center justify-between gap-3 border-b border-emerald-200 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <Logo size="sm" withText={false} />
+                  <div>
+                    <span className="block font-bold text-[#044E32]">{receiptModal.data.issuedBy}</span>
+                    <span className="block text-[11px] text-slate-500">Bukti Resmi Digital Amanah</span>
+                  </div>
+                </div>
+                <span className="font-mono text-xs sm:text-sm font-bold text-slate-900">
                   {receiptModal.data.receiptNumber}
                 </span>
               </div>
@@ -686,14 +740,14 @@ export default function TransactionsPage() {
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-600">Nominal</span>
-                <span className="text-base font-bold text-[#047857]">
+                <span className="text-base font-bold text-[#044E32]">
                   {formatIDR(receiptModal.data.amount)}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-600">Metode & Status</span>
                 <span className="font-semibold text-slate-900">
-                  {receiptModal.data.paymentMethod} ({receiptModal.data.paymentStatus})
+                  {receiptModal.data.paymentMethod} ({statusLabel(receiptModal.data.paymentStatus)})
                 </span>
               </div>
               {receiptModal.data.notes && (
@@ -719,6 +773,16 @@ export default function TransactionsPage() {
           </div>
         )}
       </Modal>
+
+      <SuccessModal
+        open={successModal.open}
+        onClose={() => setSuccessModal((prev) => ({ ...prev, open: false }))}
+        title={successModal.title}
+        message={successModal.message}
+        reference={successModal.reference}
+        details={successModal.details}
+        primaryAction={successModal.primaryAction}
+      />
     </Layout>
   );
 }

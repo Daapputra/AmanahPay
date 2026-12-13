@@ -5,7 +5,7 @@ import Layout from '../components/Layout';
 import StatCard from '../components/StatCard';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import { formatIDR, formatDateTime, STATUS_STYLES } from '../utils/format';
+import { formatIDR, formatDateTime, STATUS_STYLES, statusLabel, requestTypeLabel } from '../utils/format';
 
 export default function MustahikDashboard() {
   const { profile } = useAuth();
@@ -23,7 +23,7 @@ export default function MustahikDashboard() {
 
   return (
     <Layout
-      title="Mustahik Dashboard"
+      title="Dasbor Mustahik"
       subtitle="Pantau pengajuan bantuan dan penyaluran hak Anda dengan perlindungan martabat (Hifz al-Irdh)"
     >
       {error && (
@@ -32,9 +32,9 @@ export default function MustahikDashboard() {
         </div>
       )}
 
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#D4AF37]/40 bg-[#D4AF37]/10 p-4">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#D4A017]/40 bg-[#D4A017]/10 p-4">
         <div className="flex items-center gap-3">
-          <ShieldCheck className="h-5 w-5 text-[#8A690A]" />
+          <ShieldCheck className="h-5 w-5 text-[#8A6508]" />
           <p className="text-xs sm:text-sm text-slate-800">
             Informasi ekonomi dan dokumen pendukung Anda dienkripsi AES-256-GCM dan tidak pernah
             ditampilkan ke publik.
@@ -48,26 +48,28 @@ export default function MustahikDashboard() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title="Total Bantuan Diterima"
-          value={formatIDR(personal?.totalReceivedAmount || 0)}
+          value={Number(personal?.totalReceivedAmount || 0)}
           subtitle="Penyaluran selesai"
           icon={Wallet}
         />
         <StatCard
           title="Jumlah Pengajuan"
-          value={personal?.totalApplications || 0}
+          value={Number(personal?.totalApplications || 0)}
+          format="number"
           subtitle="Riwayat pengajuan"
           icon={HandHeart}
         />
         <StatCard
           title="Penyaluran Diterima"
-          value={personal?.totalDistributionsCount || 0}
+          value={Number(personal?.totalDistributionsCount || 0)}
+          format="number"
           subtitle="Kali penyaluran"
           icon={FileCheck2}
           accent="gold"
         />
         <StatCard
           title="Status Verifikasi"
-          value={(profile?.verificationStatus || 'pending').toUpperCase()}
+          value={statusLabel(profile?.verificationStatus || 'pending')}
           subtitle={`Asnaf: ${profile?.asnafCategory || '-'}`}
           icon={ShieldCheck}
           accent="slate"
@@ -78,7 +80,7 @@ export default function MustahikDashboard() {
         <div className="card-amanah p-6">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold text-slate-900">Status Pengajuan Bantuan</h2>
-            <Link to="/assistance" className="text-xs font-bold text-[#047857] hover:underline">
+            <Link to="/assistance" className="text-xs font-bold text-[#044E32] hover:underline">
               Kelola Pengajuan
             </Link>
           </div>
@@ -95,7 +97,7 @@ export default function MustahikDashboard() {
                       STATUS_STYLES[app.status] || ''
                     }`}
                   >
-                    {app.status}
+                    {statusLabel(app.status)}
                   </span>
                 </div>
                 <p className="mt-1 text-xs text-slate-600">{app.purpose_summary}</p>
@@ -117,13 +119,13 @@ export default function MustahikDashboard() {
             {(personal?.recentDistributions || []).map((d) => (
               <div key={d.id} className="rounded-xl border border-slate-200 p-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-bold text-[#047857]">{formatIDR(d.amount)}</span>
+                  <span className="text-sm font-bold text-[#044E32]">{formatIDR(d.amount)}</span>
                   <span
                     className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                       STATUS_STYLES[d.disbursement_status] || ''
                     }`}
                   >
-                    {d.disbursement_status}
+                    {statusLabel(d.disbursement_status)}
                   </span>
                 </div>
                 <p className="mt-1 text-xs font-medium text-slate-800">

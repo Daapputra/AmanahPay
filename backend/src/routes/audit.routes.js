@@ -47,7 +47,8 @@ router.get('/', authenticateJWT, requireRole('admin'), async (req, res) => {
     }));
 
     return res.json({
-      immutableNotice: 'Catatan audit bersifat append-only (tidak dapat diubah atau dihapus oleh pengguna).',
+      immutableNotice:
+        'Catatan audit bersifat permanen (hanya-tambah) dan tidak dapat diubah atau dihapus oleh pengguna.',
       logs,
     });
   } catch (err) {

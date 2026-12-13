@@ -4,7 +4,15 @@ import Layout from '../components/Layout';
 import PrivacyBadge from '../components/PrivacyBadge';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import { formatDateTime, formatIDR, STATUS_STYLES } from '../utils/format';
+import {
+  formatDateTime,
+  formatIDR,
+  STATUS_STYLES,
+  statusLabel,
+  requestTypeLabel,
+  ROLE_LABELS,
+  auditActionLabel,
+} from '../utils/format';
 
 export default function PrivacyDashboard() {
   const { user } = useAuth();
@@ -65,7 +73,7 @@ export default function PrivacyDashboard() {
 
   return (
     <Layout
-      title="Privacy Dashboard"
+      title="Dasbor Privasi"
       subtitle="Kendali penuh atas data pribadi Anda sesuai prinsip Digital Amanah"
     >
       {error && (
@@ -101,7 +109,7 @@ export default function PrivacyDashboard() {
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="card-amanah p-6">
           <div className="flex items-center gap-2">
-            <Eye className="h-5 w-5 text-[#047857]" />
+            <Eye className="h-5 w-5 text-[#044E32]" />
             <h3 className="text-base font-bold text-slate-900">Data Pribadi yang Tersimpan</h3>
           </div>
 
@@ -111,12 +119,12 @@ export default function PrivacyDashboard() {
                 <p className="text-xs font-bold uppercase text-slate-500">Akun & Identitas Anonim</p>
                 <p>Email: <span className="font-semibold">{stored.account?.email}</span></p>
                 <p>Alias Sistem: <span className="font-semibold">{stored.account?.display_alias}</span></p>
-                <p>Role: <span className="font-semibold uppercase">{stored.role}</span></p>
+                <p>Peran: <span className="font-semibold uppercase">{ROLE_LABELS[stored.role] || stored.role}</span></p>
               </div>
 
               {stored.profile && (
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 space-y-1.5">
-                  <p className="text-xs font-bold uppercase text-[#047857]">
+                  <p className="text-xs font-bold uppercase text-[#044E32]">
                     Profil Terdekripsi (Khusus Anda)
                   </p>
                   <p>Nama Lengkap: <span className="font-semibold">{stored.profile.fullName}</span></p>
@@ -137,7 +145,7 @@ export default function PrivacyDashboard() {
 
         <div className="card-amanah p-6">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5 text-[#047857]" />
+            <ShieldCheck className="h-5 w-5 text-[#044E32]" />
             <h3 className="text-base font-bold text-slate-900">Transparansi Penggunaan Data</h3>
           </div>
 
@@ -146,7 +154,7 @@ export default function PrivacyDashboard() {
               <div key={item.category} className="rounded-xl border border-slate-200 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-sm font-bold text-slate-900">{item.category}</p>
-                  <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#047857]">
+                  <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#044E32]">
                     {item.encryption}
                   </span>
                 </div>
@@ -197,7 +205,7 @@ export default function PrivacyDashboard() {
             {(overview?.privacyRequests || []).map((pr) => (
               <div key={pr.id} className="flex items-center justify-between rounded-xl border border-slate-200 p-3">
                 <div>
-                  <p className="text-xs font-bold uppercase text-slate-800">{pr.request_type}</p>
+                  <p className="text-xs font-bold uppercase text-slate-800">{requestTypeLabel(pr.request_type)}</p>
                   <p className="text-xs text-slate-500">{pr.reason}</p>
                   <p className="text-[11px] text-slate-400">{formatDateTime(pr.created_at)}</p>
                 </div>
@@ -206,7 +214,7 @@ export default function PrivacyDashboard() {
                     STATUS_STYLES[pr.status] || ''
                   }`}
                 >
-                  {pr.status}
+                  {statusLabel(pr.status)}
                 </span>
               </div>
             ))}
@@ -217,7 +225,7 @@ export default function PrivacyDashboard() {
       {/* Personal Activity Log */}
       <div className="mt-6 card-amanah p-6">
         <div className="flex items-center gap-2">
-          <History className="h-5 w-5 text-[#047857]" />
+          <History className="h-5 w-5 text-[#044E32]" />
           <h3 className="text-base font-bold text-slate-900">Riwayat Aktivitas & Akses Data Terkait Akun</h3>
         </div>
         <div className="mt-4 overflow-x-auto">
@@ -234,7 +242,7 @@ export default function PrivacyDashboard() {
               {(overview?.accountActivity || []).map((log) => (
                 <tr key={log.id}>
                   <td className="py-2.5 pr-4 text-slate-500 whitespace-nowrap">{formatDateTime(log.created_at)}</td>
-                  <td className="py-2.5 pr-4 font-bold text-slate-800">{log.action}</td>
+                  <td className="py-2.5 pr-4 font-bold text-slate-800">{auditActionLabel(log.action)}</td>
                   <td className="py-2.5 pr-4 text-slate-600">{log.details}</td>
                   <td className="py-2.5">
                     {log.is_sensitive_access ? (

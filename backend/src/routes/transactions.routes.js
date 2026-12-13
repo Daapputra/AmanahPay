@@ -328,7 +328,14 @@ router.patch('/:id/status', authenticateJWT, requireRole('admin'), async (req, r
       req,
     });
 
-    return res.json({ message: `Status transaksi diperbarui menjadi ${status}.` });
+    const statusLabelId = {
+      pending: 'Menunggu Verifikasi',
+      verified: 'Terverifikasi',
+      rejected: 'Ditolak',
+    };
+    return res.json({
+      message: `Status transaksi diperbarui menjadi ${statusLabelId[status] || status}.`,
+    });
   } catch (err) {
     console.error('Update tx status error:', err);
     return res.status(500).json({ error: 'Gagal memperbarui status transaksi.' });

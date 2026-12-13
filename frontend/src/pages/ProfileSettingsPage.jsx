@@ -84,7 +84,7 @@ export default function ProfileSettingsPage() {
 
   return (
     <Layout
-      title="Profile Settings"
+      title="Pengaturan Profil"
       subtitle="Kelola informasi pribadi terenkripsi dan keamanan kredensial akun"
     >
       {error && (
@@ -101,7 +101,7 @@ export default function ProfileSettingsPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="card-amanah p-6 lg:col-span-2">
           <div className="flex items-center gap-2">
-            <UserCog className="h-5 w-5 text-[#047857]" />
+            <UserCog className="h-5 w-5 text-[#044E32]" />
             <h2 className="text-base font-bold text-slate-900">Informasi Profil Pribadi</h2>
           </div>
 
@@ -109,7 +109,7 @@ export default function ProfileSettingsPage() {
             <div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-600 space-y-2">
               <p>Alias Admin: <span className="font-bold text-slate-900">{user.displayAlias}</span></p>
               <p>Email: <span className="font-bold text-slate-900">{user.email}</span></p>
-              <p>Kewenangan Data Sensitif: <span className="font-bold text-[#047857]">{user.canViewSensitive ? 'Diotorisasi' : 'Terbatas (Ter-masking)'}</span></p>
+              <p>Kewenangan Data Sensitif: <span className="font-bold text-[#044E32]">{user.canViewSensitive ? 'Diotorisasi' : 'Terbatas (Tersamar)'}</span></p>
             </div>
           ) : (
             <form onSubmit={handleSaveProfile} className="mt-5 space-y-4">
@@ -182,7 +182,7 @@ export default function ProfileSettingsPage() {
 
               {user?.role === 'mustahik' && (
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 space-y-3">
-                  <p className="text-xs font-bold text-[#047857]">Kondisi Ekonomi (Terenkripsi)</p>
+                  <p className="text-xs font-bold text-[#044E32]">Kondisi Ekonomi (Terenkripsi)</p>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
                       <label className="block text-[11px] font-semibold text-slate-700 mb-1">Penghasilan/Bln (Rp)</label>
@@ -241,7 +241,7 @@ export default function ProfileSettingsPage() {
         {/* Change Password */}
         <div className="card-amanah p-6 h-fit">
           <div className="flex items-center gap-2">
-            <KeyRound className="h-5 w-5 text-[#9B7A14]" />
+            <KeyRound className="h-5 w-5 text-[#8A6508]" />
             <h2 className="text-base font-bold text-slate-900">Ubah Password</h2>
           </div>
 

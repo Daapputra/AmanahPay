@@ -289,7 +289,14 @@ router.patch('/mustahik/:userId/verify', authenticateJWT, requireRole('admin'), 
       req,
     });
 
-    return res.json({ message: `Status verifikasi mustahik diubah menjadi ${status}.` });
+    const statusLabelId = {
+      pending: 'Menunggu Verifikasi',
+      verified: 'Terverifikasi',
+      rejected: 'Ditolak',
+    };
+    return res.json({
+      message: `Status verifikasi mustahik diubah menjadi ${statusLabelId[status] || status}.`,
+    });
   } catch (err) {
     console.error('Verify mustahik error:', err);
     return res.status(500).json({ error: 'Gagal memperbarui status verifikasi mustahik.' });

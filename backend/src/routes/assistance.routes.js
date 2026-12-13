@@ -353,7 +353,14 @@ router.patch('/:id/review', authenticateJWT, requireRole('admin'), async (req, r
       req,
     });
 
-    return res.json({ message: `Status pengajuan diperbarui menjadi ${status}.` });
+    const statusLabelId = {
+      under_review: 'Sedang Ditinjau',
+      approved: 'Disetujui',
+      rejected: 'Ditolak',
+    };
+    return res.json({
+      message: `Status pengajuan diperbarui menjadi ${statusLabelId[status] || status}.`,
+    });
   } catch (err) {
     console.error('Review assistance error:', err);
     return res.status(500).json({ error: 'Gagal memproses review pengajuan.' });

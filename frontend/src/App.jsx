@@ -19,7 +19,7 @@ function ProtectedRoute({ allowedRoles, children }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] text-sm font-semibold text-slate-600">
+      <div className="min-h-screen flex items-center justify-center bg-[#F3F7F5] text-sm font-semibold text-slate-600">
         Memuat sesi aman AmanahZIS...
       </div>
     );

@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ShieldCheck, Lock, ArrowLeft } from 'lucide-react';
+import { Lock, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import Logo from '../components/Logo';
 
 const DEMO_ACCOUNTS = [
   { label: 'Admin Berwenang (Akses Sensitif)', email: 'admin@amanahzis.demo' },
-  { label: 'Admin Operasional (Ter-masking)', email: 'staff@amanahzis.demo' },
+  { label: 'Admin Operasional (Tersamar)', email: 'staff@amanahzis.demo' },
   { label: 'Muzakki Demo 1', email: 'muzakki1@amanahzis.demo' },
   { label: 'Mustahik Demo 1', email: 'mustahik1@amanahzis.demo' },
 ];
@@ -40,20 +41,18 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col justify-center py-10 px-4">
+    <div className="min-h-screen bg-[#F3F7F5] flex flex-col justify-center py-10 px-4">
       <div className="mx-auto w-full max-w-md">
-        <Link to="/" className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-[#047857]">
+        <Link to="/" className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-[#044E32]">
           <ArrowLeft className="h-4 w-4" /> Kembali ke Beranda
         </Link>
 
         <div className="card-amanah mt-4 p-8">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#047857] text-white">
-              <ShieldCheck className="h-6 w-6" />
-            </div>
+            <Logo size="md" withText={false} />
             <div>
               <h1 className="text-xl font-bold text-slate-900">Masuk ke AmanahZIS</h1>
-              <p className="text-xs text-slate-500">Autentikasi aman berbasis JWT & RBAC</p>
+              <p className="text-xs text-slate-500">Platform ZISWAF Berbasis Privasi · JWT & RBAC</p>
             </div>
           </div>
 
@@ -103,7 +102,7 @@ export default function LoginPage() {
                   key={acc.email}
                   type="button"
                   onClick={() => fillDemo(acc.email)}
-                  className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-xs hover:border-[#047857]"
+                  className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-xs hover:border-[#044E32]"
                 >
                   <span className="font-semibold text-slate-800">{acc.label}</span>
                   <span className="text-slate-500">{acc.email}</span>
@@ -114,7 +113,7 @@ export default function LoginPage() {
 
           <p className="mt-6 text-center text-sm text-slate-600">
             Belum memiliki akun?{' '}
-            <Link to="/register" className="font-bold text-[#047857] hover:underline">
+            <Link to="/register" className="font-bold text-[#044E32] hover:underline">
               Daftar Sekarang
             </Link>
           </p>

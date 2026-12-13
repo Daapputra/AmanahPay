@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ShieldCheck, Lock, ArrowLeft } from 'lucide-react';
+import { Lock, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import Logo from '../components/Logo';
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -50,17 +51,15 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] py-10 px-4">
+    <div className="min-h-screen bg-[#F3F7F5] py-10 px-4">
       <div className="mx-auto w-full max-w-xl">
-        <Link to="/" className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-[#047857]">
+        <Link to="/" className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-[#044E32]">
           <ArrowLeft className="h-4 w-4" /> Kembali ke Beranda
         </Link>
 
         <div className="card-amanah mt-4 p-8">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#047857] text-white">
-              <ShieldCheck className="h-6 w-6" />
-            </div>
+            <Logo size="md" withText={false} />
             <div>
               <h1 className="text-xl font-bold text-slate-900">Registrasi Akun AmanahZIS</h1>
               <p className="text-xs text-slate-500">Data sensitif dienkripsi AES-256-GCM sebelum disimpan</p>
@@ -80,23 +79,21 @@ export default function RegisterPage() {
                 <button
                   type="button"
                   onClick={() => setRole('muzakki')}
-                  className={`rounded-xl border p-3 text-left transition ${
-                    role === 'muzakki'
-                      ? 'border-[#047857] bg-emerald-50 text-[#047857]'
+                  className={`rounded-xl border p-3 text-left transition ${role === 'muzakki'
+                      ? 'border-[#044E32] bg-emerald-50 text-[#044E32]'
                       : 'border-slate-200 bg-white text-slate-600'
-                  }`}
+                    }`}
                 >
-                  <p className="text-sm font-bold">Muzakki (Donatur)</p>
+                  <p className="text-sm font-bold">Muzakki (Pengirim)</p>
                   <p className="text-[11px] opacity-80">Tunaikan Zakat, Infak, Sedekah & Wakaf</p>
                 </button>
                 <button
                   type="button"
                   onClick={() => setRole('mustahik')}
-                  className={`rounded-xl border p-3 text-left transition ${
-                    role === 'mustahik'
-                      ? 'border-[#047857] bg-emerald-50 text-[#047857]'
+                  className={`rounded-xl border p-3 text-left transition ${role === 'mustahik'
+                      ? 'border-[#044E32] bg-emerald-50 text-[#044E32]'
                       : 'border-slate-200 bg-white text-slate-600'
-                  }`}
+                    }`}
                 >
                   <p className="text-sm font-bold">Mustahik (Penerima)</p>
                   <p className="text-[11px] opacity-80">Ajukan bantuan dengan privasi terjaga</p>
@@ -206,7 +203,7 @@ export default function RegisterPage() {
 
             {role === 'mustahik' && (
               <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 space-y-3">
-                <p className="text-xs font-bold text-[#047857]">
+                <p className="text-xs font-bold text-[#044E32]">
                   Informasi Kondisi Ekonomi (Terenkripsi & Tidak Ditampilkan Publik)
                 </p>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -252,7 +249,7 @@ export default function RegisterPage() {
 
           <p className="mt-6 text-center text-sm text-slate-600">
             Sudah memiliki akun?{' '}
-            <Link to="/login" className="font-bold text-[#047857] hover:underline">
+            <Link to="/login" className="font-bold text-[#044E32] hover:underline">
               Masuk di sini
             </Link>
           </p>

@@ -14,9 +14,10 @@ import Layout from '../components/Layout';
 import StatCard from '../components/StatCard';
 import ZiswafChart from '../components/ZiswafChart';
 import Modal from '../components/Modal';
+import SuccessModal from '../components/SuccessModal';
 import PrivacyBadge from '../components/PrivacyBadge';
 import { api } from '../services/api';
-import { formatIDR, formatDateTime, STATUS_STYLES } from '../utils/format';
+import { formatIDR, formatDateTime, STATUS_STYLES, statusLabel, requestTypeLabel, ROLE_LABELS } from '../utils/format';
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState(null);
@@ -24,6 +25,7 @@ export default function AdminDashboard() {
   const [usersList, setUsersList] = useState([]);
   const [privacyReqs, setPrivacyReqs] = useState([]);
   const [sensitiveModal, setSensitiveModal] = useState({ open: false, data: null, type: '' });
+  const [successModal, setSuccessModal] = useState({ open: false, title: '', message: '', details: [], reference: null });
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState('');
 
@@ -58,11 +60,22 @@ export default function AdminDashboard() {
     }
   }
 
-  async function handleVerifyMustahik(userId, verificationStatus) {
+  async function handleVerifyMustahik(m, verificationStatus) {
     setError('');
     try {
-      const res = await api.patch(`/profiles/mustahik/${userId}/verify`, { verificationStatus });
+      const res = await api.patch(`/profiles/mustahik/${m.userId}/verify`, { verificationStatus });
       setFeedback(res.message);
+      setSuccessModal({
+        open: true,
+        title: 'Verifikasi Mustahik Berhasil',
+        message: 'Status kelayakan penerima manfaat telah diperbarui dan dicatat di Log Audit.',
+        reference: { label: 'Alias Mustahik', value: m.anonymousAlias },
+        details: [
+          { label: 'Nama Tersamar', value: m.maskedName },
+          { label: 'Kategori Asnaf', value: String(m.asnafCategory || '-').toUpperCase() },
+          { label: 'Status Baru', value: statusLabel(verificationStatus), highlight: true },
+        ],
+      });
       await loadAll();
     } catch (err) {
       setError(err.message);
@@ -100,7 +113,7 @@ export default function AdminDashboard() {
 
   return (
     <Layout
-      title="Admin Dashboard"
+      title="Dasbor Admin"
       subtitle="Pusat kendali ZISWAF, verifikasi mustahik, manajemen hak akses, dan tata kelola privasi"
     >
       {error && (
@@ -114,37 +127,38 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      {/* KPI Cards: 3 kolom di layar laptop agar nominal tidak patah, 5 kolom penuh di layar lebar */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
         <StatCard
           title="Dana Zakat"
-          value={formatIDR(summary?.totalZakat || 0)}
+          value={Number(summary?.totalZakat || 0)}
           subtitle="Terverifikasi"
           icon={Coins}
         />
         <StatCard
           title="Infak & Sedekah"
-          value={formatIDR(summary?.totalInfakSedekah || 0)}
+          value={Number(summary?.totalInfakSedekah || 0)}
           subtitle="Terverifikasi"
           icon={HandHeart}
         />
         <StatCard
           title="Total Wakaf"
-          value={formatIDR(summary?.totalWakaf || 0)}
+          value={Number(summary?.totalWakaf || 0)}
           subtitle="Wakaf produktif"
           icon={Landmark}
           accent="gold"
         />
         <StatCard
           title="Jumlah Transaksi"
-          value={summary?.totalTransactions || 0}
+          value={Number(summary?.totalTransactions || 0)}
+          format="number"
           subtitle={`${adm?.pendingTransactions || 0} menunggu verifikasi`}
           icon={ArrowLeftRight}
           accent="slate"
         />
         <StatCard
           title="Bantuan Tersalurkan"
-          value={formatIDR(summary?.totalDistributedAmount || 0)}
+          value={Number(summary?.totalDistributedAmount || 0)}
           subtitle={`${summary?.totalDistributionsCount || 0} penyaluran`}
           icon={Users}
           accent="gold"
@@ -163,9 +177,9 @@ export default function AdminDashboard() {
         <div className="card-amanah p-6">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-bold text-slate-900">Data Mustahik (Ter-masking)</h2>
+              <h2 className="text-base font-bold text-slate-900">Data Mustahik (Tersamar)</h2>
               <p className="text-xs text-slate-500">
-                Kondisi ekonomi terenkripsi; dekripsi hanya untuk admin berwenang & tercatat di Audit Log.
+                Kondisi ekonomi terenkripsi; dekripsi hanya untuk admin berwenang & tercatat di Log Audit.
               </p>
             </div>
             <PrivacyBadge label="Hifz al-Irdh" />
@@ -189,7 +203,7 @@ export default function AdminDashboard() {
                       STATUS_STYLES[m.verificationStatus] || ''
                     }`}
                   >
-                    {m.verificationStatus}
+                    {statusLabel(m.verificationStatus)}
                   </span>
                 </div>
 
@@ -203,8 +217,8 @@ export default function AdminDashboard() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleVerifyMustahik(m.userId, 'verified')}
-                    className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-1.5 text-xs font-semibold text-[#047857] hover:bg-emerald-100"
+                    onClick={() => handleVerifyMustahik(m, 'verified')}
+                    className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-1.5 text-xs font-semibold text-[#044E32] hover:bg-emerald-100"
                   >
                     Verifikasi Layak
                   </button>
@@ -217,7 +231,7 @@ export default function AdminDashboard() {
         <div className="card-amanah p-6">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-bold text-slate-900">Data Muzakki (Ter-masking)</h2>
+              <h2 className="text-base font-bold text-slate-900">Data Muzakki (Tersamar)</h2>
               <p className="text-xs text-slate-500">Identitas muzakki disamarkan secara default.</p>
             </div>
             <PrivacyBadge label="Anonimitas" tone="gold" />
@@ -259,7 +273,7 @@ export default function AdminDashboard() {
                 Hanya Admin berwenang yang dapat mengubah status aktif atau kewenangan akses data sensitif.
               </p>
             </div>
-            <ShieldAlert className="h-5 w-5 text-[#047857]" />
+            <ShieldAlert className="h-5 w-5 text-[#044E32]" />
           </div>
 
           <div className="mt-4 overflow-x-auto">
@@ -267,7 +281,7 @@ export default function AdminDashboard() {
               <thead>
                 <tr className="border-b border-slate-200 text-slate-500">
                   <th className="py-2 pr-3">Alias</th>
-                  <th className="py-2 pr-3">Role</th>
+                  <th className="py-2 pr-3">Peran</th>
                   <th className="py-2 pr-3">Sensitif</th>
                   <th className="py-2">Status</th>
                 </tr>
@@ -279,7 +293,9 @@ export default function AdminDashboard() {
                       {u.displayAlias}
                       <span className="block font-normal text-[11px] text-slate-400">{u.maskedEmail}</span>
                     </td>
-                    <td className="py-2.5 pr-3 uppercase font-semibold text-slate-700">{u.role}</td>
+                    <td className="py-2.5 pr-3 uppercase font-semibold text-slate-700">
+                      {ROLE_LABELS[u.role] || u.role}
+                    </td>
                     <td className="py-2.5 pr-3">
                       {u.role === 'admin' ? (
                         <button
@@ -287,7 +303,7 @@ export default function AdminDashboard() {
                           onClick={() => handleToggleUserAccess(u, 'sensitive')}
                           className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold border ${
                             u.canViewSensitive
-                              ? 'bg-emerald-50 text-[#047857] border-emerald-200'
+                              ? 'bg-emerald-50 text-[#044E32] border-emerald-200'
                               : 'bg-slate-100 text-slate-600 border-slate-200'
                           }`}
                         >
@@ -333,7 +349,7 @@ export default function AdminDashboard() {
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <p className="text-xs font-bold uppercase text-slate-800">
-                      {pr.request_type} · {pr.display_alias} ({pr.user_role})
+                      {requestTypeLabel(pr.request_type)} · {pr.display_alias} ({pr.user_role})
                     </p>
                     <p className="mt-1 text-xs text-slate-600">{pr.reason}</p>
                     <p className="mt-1 text-[11px] text-slate-400">{formatDateTime(pr.created_at)}</p>
@@ -343,7 +359,7 @@ export default function AdminDashboard() {
                       STATUS_STYLES[pr.status] || ''
                     }`}
                   >
-                    {pr.status}
+                    {statusLabel(pr.status)}
                   </span>
                 </div>
 
@@ -352,7 +368,7 @@ export default function AdminDashboard() {
                     <button
                       type="button"
                       onClick={() => handleProcessPrivacy(pr.id, 'completed')}
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#047857] px-3 py-1.5 text-xs font-semibold text-white"
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#044E32] px-3 py-1.5 text-xs font-semibold text-white"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" /> Setujui & Anonimkan
                     </button>
@@ -406,7 +422,7 @@ export default function AdminDashboard() {
             </div>
             {sensitiveModal.type === 'mustahik' && sensitiveModal.data.economicCondition && (
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2">
-                <p className="text-xs font-bold uppercase text-[#047857]">Kondisi Ekonomi Mustahik</p>
+                <p className="text-xs font-bold uppercase text-[#044E32]">Kondisi Ekonomi Mustahik</p>
                 <p>Penghasilan/bulan: {formatIDR(sensitiveModal.data.economicCondition.monthlyIncome)}</p>
                 <p>Tanggungan: {sensitiveModal.data.economicCondition.dependents} jiwa</p>
                 <p>Hunian: {sensitiveModal.data.economicCondition.housingStatus}</p>
@@ -417,6 +433,14 @@ export default function AdminDashboard() {
           </div>
         )}
       </Modal>
+      <SuccessModal
+        open={successModal.open}
+        onClose={() => setSuccessModal({ ...successModal, open: false })}
+        title={successModal.title}
+        message={successModal.message}
+        reference={successModal.reference}
+        details={successModal.details}
+      />
     </Layout>
   );
 }

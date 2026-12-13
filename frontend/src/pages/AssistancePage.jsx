@@ -2,9 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { HandHeart, Lock, FileText, Eye, Send, CheckCircle2, XCircle } from 'lucide-react';
 import Layout from '../components/Layout';
 import Modal from '../components/Modal';
+import SuccessModal from '../components/SuccessModal';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import { formatIDR, formatDateTime, groupCategoriesByType, STATUS_STYLES } from '../utils/format';
+import { formatIDR, formatDateTime, groupCategoriesByType, STATUS_STYLES, statusLabel, requestTypeLabel } from '../utils/format';
 
 export default function AssistancePage() {
   const { user } = useAuth();
@@ -28,6 +29,13 @@ export default function AssistancePage() {
   // Admin modals
   const [sensitiveModal, setSensitiveModal] = useState({ open: false, data: null });
   const [distModal, setDistModal] = useState({ open: false, app: null, amount: '', method: 'Transfer Rekening Syariah', notes: '' });
+  const [successModal, setSuccessModal] = useState({
+    open: false,
+    title: '',
+    message: '',
+    reference: null,
+    details: [],
+  });
 
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState('');
@@ -74,7 +82,21 @@ export default function AssistancePage() {
         fd.append('supportingDoc', supportingDoc);
       }
       const res = await api.post('/assistance', fd);
+      const selectedCat = categories.find((c) => String(c.id) === String(categoryId));
       setFeedback(res.message);
+      setSuccessModal({
+        open: true,
+        title: 'Pengajuan Bantuan Berhasil Dikirim',
+        message:
+          'Permohonan Anda telah tercatat. Informasi kondisi ekonomi dan dokumen pendukung dienkripsi AES-256-GCM dan tidak ditampilkan ke publik.',
+        reference: { label: 'Kode Pengajuan', value: res.application?.application_code },
+        details: [
+          { label: 'Program Bantuan', value: selectedCat?.name || '-' },
+          { label: 'Nominal Diajukan', value: formatIDR(requestedAmount), highlight: true },
+          { label: 'Tingkat Urgensi', value: urgencyLevel.toUpperCase() },
+          { label: 'Status', value: statusLabel(res.application?.status || 'submitted') },
+        ],
+      });
       setPurposeSummary('');
       setEconomicNotes('');
       setSupportingDoc(null);
@@ -105,14 +127,29 @@ export default function AssistancePage() {
     }
   }
 
-  async function handleReview(appId, status) {
+  async function handleReview(app, status) {
     setError('');
     try {
-      const res = await api.patch(`/assistance/${appId}/review`, {
+      const res = await api.patch(`/assistance/${app.id}/review`, {
         status,
-        reviewNotes: `Keputusan admin: ${status}`,
+        reviewNotes: `Keputusan admin: ${statusLabel(status)}`,
       });
       setFeedback(res.message);
+      setSuccessModal({
+        open: true,
+        title: status === 'approved' ? 'Pengajuan Bantuan Disetujui' : 'Pengajuan Bantuan Ditolak',
+        message:
+          status === 'approved'
+            ? 'Pengajuan telah disetujui dan siap untuk tahap penyaluran dana kepada mustahik.'
+            : 'Status penolakan telah disimpan dan tercatat pada Log Audit.',
+        reference: { label: 'Kode Pengajuan', value: app.applicationCode },
+        details: [
+          { label: 'Pemohon', value: app.mustahikDisplay },
+          { label: 'Program', value: app.categoryName },
+          { label: 'Nominal Diajukan', value: formatIDR(app.requestedAmount), highlight: true },
+          { label: 'Status Baru', value: statusLabel(status) },
+        ],
+      });
       await loadAll();
     } catch (err) {
       setError(err.message);
@@ -123,13 +160,30 @@ export default function AssistancePage() {
     e.preventDefault();
     setError('');
     try {
-      const res = await api.post(`/assistance/${distModal.app.id}/distribute`, {
-        amount: Number(distModal.amount),
-        disbursementMethod: distModal.method,
+      const targetApp = distModal.app;
+      const amt = Number(distModal.amount);
+      const method = distModal.method;
+      const res = await api.post(`/assistance/${targetApp.id}/distribute`, {
+        amount: amt,
+        disbursementMethod: method,
         notes: distModal.notes,
       });
       setFeedback(res.message);
       setDistModal({ open: false, app: null, amount: '', method: 'Transfer Rekening Syariah', notes: '' });
+      setSuccessModal({
+        open: true,
+        title: 'Dana Bantuan Berhasil Disalurkan',
+        message:
+          'Penyaluran bantuan telah dicatat secara permanen dan memperbarui statistik penyaluran ZISWAF.',
+        reference: { label: 'Kode Penyaluran', value: res.distribution?.distribution_code },
+        details: [
+          { label: 'Kode Pengajuan', value: targetApp.applicationCode },
+          { label: 'Penerima', value: targetApp.mustahikDisplay },
+          { label: 'Nominal Disalurkan', value: formatIDR(amt), highlight: true },
+          { label: 'Metode', value: method },
+          { label: 'Status', value: statusLabel('disbursed') },
+        ],
+      });
       await loadAll();
     } catch (err) {
       setError(err.message);
@@ -160,7 +214,7 @@ export default function AssistancePage() {
       {user?.role === 'mustahik' && (
         <div className="card-amanah mb-8 p-6">
           <div className="flex items-center gap-2.5">
-            <HandHeart className="h-5 w-5 text-[#047857]" />
+            <HandHeart className="h-5 w-5 text-[#044E32]" />
             <h2 className="text-base font-bold text-slate-900">Ajukan Bantuan Baru</h2>
           </div>
 
@@ -170,7 +224,7 @@ export default function AssistancePage() {
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">Program Bantuan</label>
                 <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className="input-amanah">
                   {groupCategoriesByType(categories).map((group) => (
-                    <optgroup key={group.type} label={`--- ${group.label.toUpperCase()} ---`}>
+                    <optgroup key={group.type} label={group.label}>
                       {group.items.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.name}
@@ -214,7 +268,7 @@ export default function AssistancePage() {
             </div>
 
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-3">
-              <p className="text-xs font-bold text-[#047857]">
+              <p className="text-xs font-bold text-[#044E32]">
                 Kondisi Ekonomi untuk Verifikasi (Dienkripsi AES-256-GCM)
               </p>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
@@ -306,7 +360,7 @@ export default function AssistancePage() {
                     Pemohon: {app.mustahikDisplay} · Kategori: {app.categoryName}
                   </p>
                   <p className="mt-2 text-sm text-slate-800">{app.purposeSummary}</p>
-                  <p className="mt-1 text-sm font-bold text-[#047857]">{formatIDR(app.requestedAmount)}</p>
+                  <p className="mt-1 text-sm font-bold text-[#044E32]">{formatIDR(app.requestedAmount)}</p>
                 </div>
 
                 <span
@@ -314,7 +368,7 @@ export default function AssistancePage() {
                     STATUS_STYLES[app.status] || ''
                   }`}
                 >
-                  {app.status}
+                  {statusLabel(app.status)}
                 </span>
               </div>
 
@@ -350,15 +404,15 @@ export default function AssistancePage() {
                       <>
                         <button
                           type="button"
-                          onClick={() => handleReview(app.id, 'approved')}
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#047857] px-3 py-1.5 text-xs font-semibold text-white"
+                          onClick={() => handleReview(app, 'approved')}
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#044E32] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#088F5A]"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" /> Setujui
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleReview(app.id, 'rejected')}
-                          className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700"
+                          onClick={() => handleReview(app, 'rejected')}
+                          className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100"
                         >
                           <XCircle className="h-3.5 w-3.5" /> Tolak
                         </button>
@@ -377,7 +431,7 @@ export default function AssistancePage() {
                             notes: `Penyaluran untuk ${app.applicationCode}`,
                           })
                         }
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#D4AF37] px-3 py-1.5 text-xs font-bold text-slate-900"
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#D4A017] px-3 py-1.5 text-xs font-bold text-slate-900"
                       >
                         <Send className="h-3.5 w-3.5" /> Salurkan Dana
                       </button>
@@ -411,14 +465,14 @@ export default function AssistancePage() {
                   <td className="py-3 pr-4 font-bold text-slate-900">{d.distributionCode}</td>
                   <td className="py-3 pr-4 text-xs text-slate-600">{d.mustahikDisplay}</td>
                   <td className="py-3 pr-4 text-slate-700">{d.categoryName}</td>
-                  <td className="py-3 pr-4 font-bold text-[#047857]">{formatIDR(d.amount)}</td>
+                  <td className="py-3 pr-4 font-bold text-[#044E32]">{formatIDR(d.amount)}</td>
                   <td className="py-3 pr-4">
                     <span
                       className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                         STATUS_STYLES[d.disbursementStatus] || ''
                       }`}
                     >
-                      {d.disbursementStatus}
+                      {statusLabel(d.disbursementStatus)}
                     </span>
                   </td>
                   <td className="py-3 text-xs text-slate-500">{formatDateTime(d.disbursedAt)}</td>
@@ -438,7 +492,7 @@ export default function AssistancePage() {
         {sensitiveModal.data && (
           <div className="space-y-3 text-sm">
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-              Prinsip Larangan Tajassus: Akses dekripsi data sensitif mustahik ini tercatat dalam Audit Log.
+              Prinsip Larangan Tajassus: Akses dekripsi data sensitif mustahik ini tercatat dalam Log Audit.
             </div>
             <p>
               <span className="text-slate-500">Nama:</span>{' '}
@@ -453,7 +507,7 @@ export default function AssistancePage() {
             </p>
             {sensitiveModal.data.economicCondition && (
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-1.5">
-                <p className="font-bold text-[#047857]">Detail Ekonomi:</p>
+                <p className="font-bold text-[#044E32]">Detail Ekonomi:</p>
                 <p>Penghasilan/bulan: {formatIDR(sensitiveModal.data.economicCondition.monthlyIncome)}</p>
                 <p>Jumlah Tanggungan: {sensitiveModal.data.economicCondition.dependents} jiwa</p>
                 <p>Hunian: {sensitiveModal.data.economicCondition.housingStatus}</p>
@@ -509,6 +563,15 @@ export default function AssistancePage() {
           </div>
         </form>
       </Modal>
+
+      <SuccessModal
+        open={successModal.open}
+        onClose={() => setSuccessModal((prev) => ({ ...prev, open: false }))}
+        title={successModal.title}
+        message={successModal.message}
+        reference={successModal.reference}
+        details={successModal.details}
+      />
     </Layout>
   );
 }

@@ -5,7 +5,7 @@ import Layout from '../components/Layout';
 import StatCard from '../components/StatCard';
 import ZiswafChart from '../components/ZiswafChart';
 import { api } from '../services/api';
-import { formatIDR, formatDateTime, STATUS_STYLES } from '../utils/format';
+import { formatIDR, formatDateTime, STATUS_STYLES, statusLabel, requestTypeLabel } from '../utils/format';
 
 export default function MuzakkiDashboard() {
   const [stats, setStats] = useState(null);
@@ -23,7 +23,7 @@ export default function MuzakkiDashboard() {
 
   return (
     <Layout
-      title="Muzakki Dashboard"
+      title="Dasbor Muzakki"
       subtitle="Pantau kontribusi ZISWAF pribadi Anda dengan jaminan anonimitas identitas"
     >
       {error && (
@@ -34,10 +34,10 @@ export default function MuzakkiDashboard() {
 
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
         <div className="flex items-center gap-3">
-          <EyeOff className="h-5 w-5 text-[#047857]" />
+          <EyeOff className="h-5 w-5 text-[#044E32]" />
           <p className="text-xs sm:text-sm text-slate-700">
             Identitas Anda disembunyikan dari pengguna lain dan publik sesuai prinsip{' '}
-            <span className="font-bold text-[#047857]">Digital Amanah</span>.
+            <span className="font-bold text-[#044E32]">Digital Amanah</span>.
           </p>
         </div>
         <Link to="/transactions" className="btn-emerald py-2 text-xs">
@@ -48,26 +48,27 @@ export default function MuzakkiDashboard() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title="Zakat Pribadi"
-          value={formatIDR(personal?.myTotalZakat || 0)}
+          value={Number(personal?.myTotalZakat || 0)}
           subtitle="Terverifikasi"
           icon={Coins}
         />
         <StatCard
           title="Infak & Sedekah"
-          value={formatIDR(personal?.myTotalInfakSedekah || 0)}
+          value={Number(personal?.myTotalInfakSedekah || 0)}
           subtitle="Terverifikasi"
           icon={HandHeart}
         />
         <StatCard
           title="Wakaf Pribadi"
-          value={formatIDR(personal?.myTotalWakaf || 0)}
+          value={Number(personal?.myTotalWakaf || 0)}
           subtitle="Wakaf produktif"
           icon={Landmark}
           accent="gold"
         />
         <StatCard
           title="Total Transaksi Saya"
-          value={personal?.myTransactionsCount || 0}
+          value={Number(personal?.myTransactionsCount || 0)}
+          format="number"
           subtitle="Riwayat donasi pribadi"
           icon={Receipt}
           accent="slate"
@@ -80,10 +81,10 @@ export default function MuzakkiDashboard() {
         </div>
       )}
 
-      <div className="mt-6 card-amanah p-6">
+      <div className="mt-6 card-amanah card-hover p-6">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-bold text-slate-900">Riwayat Donasi Terakhir</h2>
-          <Link to="/transactions" className="text-xs font-bold text-[#047857] hover:underline">
+          <Link to="/transactions" className="text-xs font-bold text-[#044E32] hover:underline">
             Lihat Semua & Unduh Bukti
           </Link>
         </div>
@@ -104,14 +105,14 @@ export default function MuzakkiDashboard() {
                 <tr key={tx.id}>
                   <td className="py-3 pr-4 font-semibold text-slate-900">{tx.receipt_number}</td>
                   <td className="py-3 pr-4 text-slate-700">{tx.category_name}</td>
-                  <td className="py-3 pr-4 font-bold text-[#047857]">{formatIDR(tx.amount)}</td>
+                  <td className="py-3 pr-4 font-bold text-[#044E32]">{formatIDR(tx.amount)}</td>
                   <td className="py-3 pr-4">
                     <span
                       className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                         STATUS_STYLES[tx.payment_status] || ''
                       }`}
                     >
-                      {tx.payment_status}
+                      {statusLabel(tx.payment_status)}
                     </span>
                   </td>
                   <td className="py-3 text-xs text-slate-500">{formatDateTime(tx.created_at)}</td>

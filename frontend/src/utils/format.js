@@ -61,6 +61,72 @@ export function formatDate(value) {
   }).format(new Date(value));
 }
 
+// Lokalisasi label status ke Bahasa Indonesia (nilai asli di database tetap kode bahasa Inggris)
+export const STATUS_LABELS = {
+  pending: 'Menunggu Verifikasi',
+  verified: 'Terverifikasi',
+  rejected: 'Ditolak',
+  approved: 'Disetujui',
+  disbursed: 'Tersalurkan',
+  submitted: 'Diajukan',
+  under_review: 'Sedang Ditinjau',
+  completed: 'Selesai',
+  cancelled: 'Dibatalkan',
+  scheduled: 'Dijadwalkan',
+};
+
+export function statusLabel(status) {
+  if (!status) return '-';
+  return STATUS_LABELS[status] || status;
+}
+
+export const REQUEST_TYPE_LABELS = {
+  export: 'Ekspor Data',
+  deletion: 'Penghapusan Data',
+};
+
+export function requestTypeLabel(type) {
+  return REQUEST_TYPE_LABELS[type] || type;
+}
+
+export const ROLE_LABELS = {
+  admin: 'Admin',
+  muzakki: 'Muzakki',
+  mustahik: 'Mustahik',
+  anonymous: 'Anonim',
+};
+
+export const AUDIT_ACTION_LABELS = {
+  SYSTEM_SEED: 'Inisialisasi Sistem',
+  REGISTER_USER: 'Registrasi Akun',
+  LOGIN_SUCCESS: 'Login Berhasil',
+  LOGIN_FAILED: 'Login Gagal',
+  CHANGE_PASSWORD: 'Ubah Password',
+  CREATE_TRANSACTION: 'Buat Transaksi',
+  VERIFY_TRANSACTION: 'Verifikasi Transaksi',
+  UPDATE_TRANSACTION_STATUS: 'Ubah Status Transaksi',
+  DOWNLOAD_RECEIPT: 'Unduh Bukti Bayar',
+  CREATE_ASSISTANCE_APPLICATION: 'Ajukan Bantuan',
+  REVIEW_ASSISTANCE_APPLICATION: 'Tinjau Pengajuan',
+  CREATE_DISTRIBUTION: 'Salurkan Dana',
+  VIEW_SENSITIVE_DATA: 'Akses Data Sensitif',
+  SENSITIVE_ACCESS_DENIED: 'Akses Sensitif Ditolak',
+  ACCESS_DENIED_RBAC: 'Akses Ditolak (RBAC)',
+  VIEW_SUPPORTING_DOCUMENT: 'Lihat Dokumen Pendukung',
+  UPDATE_OWN_PROFILE: 'Perbarui Profil',
+  VERIFY_MUSTAHIK_PROFILE: 'Verifikasi Mustahik',
+  EXPORT_PERSONAL_DATA: 'Ekspor Data Pribadi',
+  REQUEST_DATA_DELETION: 'Ajukan Hapus Data',
+  PROCESS_PRIVACY_REQUEST: 'Proses Permohonan Privasi',
+  UPDATE_USER_ACCESS: 'Ubah Hak Akses',
+  CREATE_ZISWAF_CATEGORY: 'Tambah Program ZISWAF',
+  UPDATE_ZISWAF_CATEGORY: 'Ubah Program ZISWAF',
+};
+
+export function auditActionLabel(action) {
+  return AUDIT_ACTION_LABELS[action] || action;
+}
+
 export const STATUS_STYLES = {
   verified: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   approved: 'bg-emerald-50 text-emerald-700 border-emerald-200',

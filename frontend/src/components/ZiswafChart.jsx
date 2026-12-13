@@ -1,5 +1,6 @@
 import React from 'react';
 import { formatIDR } from '../utils/format';
+import AnimatedNumber from './AnimatedNumber';
 
 const MAX_BAR_PX = 104;
 const MIN_NONZERO_PX = 14;
@@ -14,7 +15,7 @@ function calcBarHeightPx(value, localMax) {
 
 export default function ZiswafChart({ series = [] }) {
   return (
-    <div className="card-amanah p-6">
+    <div className="card-amanah card-hover p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-base font-bold text-slate-900">
@@ -26,11 +27,11 @@ export default function ZiswafChart({ series = [] }) {
         </div>
         <div className="flex items-center gap-4 text-xs font-medium">
           <span className="inline-flex items-center gap-1.5 text-slate-700">
-            <span className="h-3 w-3 rounded-sm bg-[#047857]" />
+            <span className="h-3 w-3 rounded-sm bg-[#044E32]" />
             Terkumpul
           </span>
           <span className="inline-flex items-center gap-1.5 text-slate-700">
-            <span className="h-3 w-3 rounded-sm bg-[#D4AF37]" />
+            <span className="h-3 w-3 rounded-sm bg-[#D4A017]" />
             Tersalurkan
           </span>
         </div>
@@ -56,15 +57,15 @@ export default function ZiswafChart({ series = [] }) {
           return (
             <div
               key={item.type}
-              className="flex flex-col justify-between rounded-xl border border-slate-100 bg-slate-50/70 p-4"
+              className="flex flex-col justify-between rounded-xl border border-emerald-900/5 bg-[#F3F7F5]/80 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#088F5A]/30 hover:bg-white hover:shadow-md"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-bold text-slate-800">{item.label}</span>
                 <span
                   className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                     distributed > collected && collected > 0
-                      ? 'bg-[#D4AF37]/20 text-[#8A690A]'
-                      : 'bg-emerald-50 text-[#047857]'
+                      ? 'bg-[#D4A017]/20 text-[#8A6508]'
+                      : 'bg-emerald-50 text-[#044E32]'
                   }`}
                   title="Rasio penyaluran terhadap penghimpunan periode berjalan"
                 >
@@ -82,12 +83,12 @@ export default function ZiswafChart({ series = [] }) {
 
                 {/* Batang Terkumpul */}
                 <div className="relative z-10 flex h-full flex-col items-center justify-end">
-                  <span className="mb-1 text-[10px] font-semibold text-[#047857]">
+                  <span className="mb-1 text-[10px] font-semibold text-[#044E32]">
                     {collected > 0 ? `${Math.round((collected / localMax) * 100)}%` : 'Rp 0'}
                   </span>
                   <div
                     className={`w-10 rounded-t-lg transition-all duration-500 ${
-                      collected > 0 ? 'bg-[#047857] shadow-sm' : 'bg-slate-300/70'
+                      collected > 0 ? 'bg-gradient-to-t from-[#044E32] to-[#088F5A] shadow-sm' : 'bg-slate-300/70'
                     }`}
                     style={{ height: `${collectedPx}px` }}
                     title={`Terkumpul: ${formatIDR(collected)}`}
@@ -96,12 +97,12 @@ export default function ZiswafChart({ series = [] }) {
 
                 {/* Batang Tersalurkan */}
                 <div className="relative z-10 flex h-full flex-col items-center justify-end">
-                  <span className="mb-1 text-[10px] font-semibold text-[#92700C]">
+                  <span className="mb-1 text-[10px] font-semibold text-[#8A6508]">
                     {distributed > 0 ? `${Math.round((distributed / localMax) * 100)}%` : 'Rp 0'}
                   </span>
                   <div
                     className={`w-10 rounded-t-lg transition-all duration-500 ${
-                      distributed > 0 ? 'bg-[#D4AF37] shadow-sm' : 'bg-amber-200/80'
+                      distributed > 0 ? 'bg-gradient-to-t from-[#B8860B] to-[#EAB308] shadow-sm' : 'bg-amber-200/80'
                     }`}
                     style={{ height: `${distributedPx}px` }}
                     title={`Tersalurkan: ${formatIDR(distributed)}`}
@@ -112,17 +113,21 @@ export default function ZiswafChart({ series = [] }) {
               <div className="mt-3 space-y-1.5 text-xs">
                 <div className="flex items-center justify-between gap-2 text-slate-600">
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-[#047857]" />
+                    <span className="h-2 w-2 rounded-full bg-[#044E32]" />
                     Terkumpul
                   </span>
-                  <span className="font-semibold text-slate-900">{formatIDR(collected)}</span>
+                  <span className="font-semibold text-slate-900">
+                    <AnimatedNumber value={collected} />
+                  </span>
                 </div>
                 <div className="flex items-center justify-between gap-2 text-slate-600">
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-[#D4AF37]" />
+                    <span className="h-2 w-2 rounded-full bg-[#D4A017]" />
                     Tersalurkan
                   </span>
-                  <span className="font-semibold text-[#92700C]">{formatIDR(distributed)}</span>
+                  <span className="font-semibold text-[#8A6508]">
+                    <AnimatedNumber value={distributed} />
+                  </span>
                 </div>
               </div>
             </div>

@@ -5,22 +5,91 @@
 @layer base {
   body {
     font-family: 'Plus Jakarta Sans', Inter, system-ui, -apple-system, sans-serif;
-    background-color: #F8FAFC;
+    background-color: #f3f7f5;
+    /* Angka sejajar (tabular) untuk seluruh nominal uang & statistik */
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Rapikan tampilan optgroup pada dropdown program ZISWAF */
+  optgroup {
+    font-weight: 700;
+    color: #044e32;
+    font-style: normal;
+  }
+  optgroup option {
+    font-weight: 500;
+    color: #1e293b;
   }
 }
 
-.card-amanah {
-  @apply bg-white rounded-2xl border border-slate-200/80 shadow-sm;
+/*
+ * Kelas komponen diletakkan di dalam @layer components agar utility Tailwind
+ * (mis. pl-12 pada input nominal) dapat menimpa padding bawaan dengan benar.
+ */
+@layer components {
+  .card-amanah {
+    @apply bg-white rounded-2xl border border-emerald-900/10 shadow-sm transition-all duration-200;
+  }
+
+  .card-hover {
+    @apply transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md;
+  }
+
+  .btn-emerald {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#044E32] to-[#088F5A] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:shadow-md hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn-outline {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-all duration-200 hover:border-[#088F5A]/50 hover:bg-emerald-50/60 disabled:opacity-60;
+  }
+
+  .input-amanah {
+    @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder-slate-400 transition focus:border-[#088F5A] focus:outline-none focus:ring-2 focus:ring-[#088F5A]/20;
+  }
+
+  .amount-text {
+    @apply whitespace-nowrap tabular-nums;
+  }
 }
 
-.btn-emerald {
-  @apply inline-flex items-center justify-center gap-2 rounded-xl bg-[#047857] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#065f46] disabled:opacity-60 disabled:cursor-not-allowed;
+/* Animasi ikon centang pada modal berhasil */
+.success-check-circle {
+  stroke-dasharray: 166;
+  stroke-dashoffset: 166;
+  animation: success-stroke 0.6s cubic-bezier(0.65, 0, 0.45, 1) forwards;
 }
 
-.btn-outline {
-  @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60;
+.success-check-mark {
+  stroke-dasharray: 48;
+  stroke-dashoffset: 48;
+  animation: success-stroke 0.35s cubic-bezier(0.65, 0, 0.45, 1) 0.55s forwards;
 }
 
-.input-amanah {
-  @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:border-[#047857] focus:outline-none focus:ring-2 focus:ring-[#047857]/20;
+.success-check-ring {
+  animation: success-ring 1.2s ease-out 0.4s both;
+}
+
+@keyframes success-stroke {
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes success-ring {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+@media print {
+  aside,
+  header,
+  .no-print {
+    display: none !important;
+  }
 }

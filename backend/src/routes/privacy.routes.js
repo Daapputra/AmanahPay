@@ -173,7 +173,7 @@ router.get('/export', authenticateJWT, async (req, res) => {
 
     return res.json({
       exportedAt: new Date().toISOString(),
-      platform: 'AmanahZIS – Privacy-First ZISWAF Platform',
+      platform: 'AmanahZIS – Platform ZISWAF Berbasis Privasi',
       data: snapshot,
     });
   } catch (err) {

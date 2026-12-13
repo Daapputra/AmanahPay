@@ -1,11 +1,11 @@
 import React from 'react';
 import { Lock } from 'lucide-react';
 
-export default function PrivacyBadge({ label = 'AES-256-GCM Protected', tone = 'emerald' }) {
+export default function PrivacyBadge({ label = 'Dilindungi AES-256-GCM', tone = 'emerald' }) {
   const styles =
     tone === 'gold'
-      ? 'bg-[#D4AF37]/15 text-[#92700C] border-[#D4AF37]/40'
-      : 'bg-emerald-50 text-[#047857] border-emerald-200';
+      ? 'bg-[#D4A017]/15 text-[#8A6508] border-[#D4A017]/40'
+      : 'bg-emerald-50 text-[#044E32] border-emerald-200';
 
   return (
     <span
