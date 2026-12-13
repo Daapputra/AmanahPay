@@ -16,15 +16,20 @@ import { api } from '../services/api';
 import ZiswafChart from '../components/ZiswafChart';
 import Logo from '../components/Logo';
 import AnimatedNumber from '../components/AnimatedNumber';
+import ScrollReveal, { useInView } from '../components/ScrollReveal';
 
 export default function LandingPage() {
   const [summary, setSummary] = useState(null);
+  const [statsRef, statsInView] = useInView({ threshold: 0.15 });
+  const [servicesRef, servicesInView] = useInView({ threshold: 0.15 });
+  const [privacyRef, privacyInView] = useInView({ threshold: 0.15 });
+  const [principlesRef, principlesInView] = useInView({ threshold: 0.12 });
 
   useEffect(() => {
     api
       .get('/dashboard/public-summary')
       .then((res) => setSummary(res.summary))
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   const islamicPrinciples = [
@@ -89,12 +94,55 @@ export default function LandingPage() {
       </header>
 
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#033B26] via-[#044E32] to-[#088F5A] text-white">
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-8 sm:py-24">
+      <section className="relative overflow-hidden border-b border-emerald-900/15 bg-gradient-to-br from-[#033A25] via-[#044E32] to-[#076B46] text-white">
+        {/* Pola Ornamen Geometris Islami SVG tipis & merata */}
+        <svg
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.06]"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <defs>
+            <pattern id="islamic-geo" width="64" height="64" patternUnits="userSpaceOnUse">
+              <path
+                d="M32 4 L40 24 L60 32 L40 40 L32 60 L24 40 L4 32 L24 24 Z"
+                fill="none"
+                stroke="#FFFFFF"
+                strokeWidth="1"
+              />
+              <rect
+                x="20"
+                y="20"
+                width="24"
+                height="24"
+                fill="none"
+                stroke="#FDE68A"
+                strokeWidth="0.8"
+                transform="rotate(45 32 32)"
+              />
+              <circle cx="32" cy="32" r="4" fill="none" stroke="#FFFFFF" strokeWidth="0.8" />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#islamic-geo)" />
+        </svg>
+
+        {/* Siluet kubah & menara masjid tipis khusus di sepanjang tepi bawah (footer hero) */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 1440 120"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute bottom-0 inset-x-0 h-24 w-full opacity-15"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            fill="#FFFFFF"
+            d="M0,120 L0,98 L90,98 L90,74 C90,56 120,44 135,34 C150,44 180,56 180,74 L180,98 L250,98 L250,46 L256,30 L262,46 L262,98 L360,98 L360,82 C360,68 386,58 400,50 C414,58 440,68 440,82 L440,98 L560,98 L560,38 L566,20 L572,38 L572,98 L615,98 L615,72 C615,42 680,22 720,6 C760,22 825,42 825,72 L825,98 L868,98 L868,38 L874,20 L880,38 L880,98 L1000,98 L1000,82 C1000,68 1026,58 1040,50 C1054,58 1080,68 1080,82 L1080,98 L1178,98 L1178,46 L1184,30 L1190,46 L1190,98 L1260,98 L1260,74 C1260,56 1290,44 1305,34 C1320,44 1350,56 1350,74 L1350,98 L1440,98 L1440,120 Z"
+          />
+        </svg>
+
+        <div className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-28 pt-16 sm:px-8 sm:pb-32 sm:pt-20">
           <div className="grid items-center gap-12 lg:grid-cols-12">
             <div className="lg:col-span-7">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#D4A017]/50 bg-[#D4A017]/15 px-3.5 py-1.5 text-xs font-semibold text-[#FDE68A]">
-                <Sparkles className="h-3.5 w-3.5" />
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#D4A017]/50 bg-[#033A25]/60 px-3.5 py-1.5 text-xs font-semibold text-[#FDE68A] backdrop-blur-sm">
                 Berbasis Prinsip Digital Amanah dalam Islam
               </div>
               <h1 className="mt-5 text-3xl font-extrabold leading-tight sm:text-5xl">
@@ -116,7 +164,7 @@ export default function LandingPage() {
                 </Link>
                 <Link
                   to="/login"
-                  className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-6 py-3 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/20"
+                  className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-6 py-3 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/20"
                 >
                   Masuk ke Dasbor
                 </Link>
@@ -124,7 +172,7 @@ export default function LandingPage() {
             </div>
 
             <div className="lg:col-span-5">
-              <div className="rounded-2xl border border-white/15 bg-white/10 p-6 backdrop-blur-md shadow-xl">
+              <div className="rounded-2xl border border-emerald-400/20 bg-[#033A25]/80 p-6 backdrop-blur-md shadow-2xl">
                 <div className="flex items-center justify-between border-b border-white/15 pb-4">
                   <span className="text-sm font-bold text-[#FDE68A]">Jaminan Perlindungan Data</span>
                   <Lock className="h-4 w-4 text-[#FDE68A]" />
@@ -154,7 +202,7 @@ export default function LandingPage() {
       </section>
 
       {/* Public Aggregate Transparency Section */}
-      <section id="transparansi" className="mx-auto max-w-7xl px-4 py-14 sm:px-8">
+      <section ref={statsRef} id="transparansi" className="mx-auto max-w-7xl px-4 py-14 sm:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-[#044E32]">
@@ -168,44 +216,59 @@ export default function LandingPage() {
         </div>
 
         <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="card-amanah card-hover p-5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Zakat Terkumpul</p>
-            <p className="mt-2 whitespace-nowrap text-xl font-bold tabular-nums text-[#044E32] xl:text-2xl">
-              <AnimatedNumber value={Number(summary?.totalZakat || 0)} />
-            </p>
-          </div>
-          <div className="card-amanah card-hover p-5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Infak & Sedekah</p>
-            <p className="mt-2 whitespace-nowrap text-xl font-bold tabular-nums text-slate-900 xl:text-2xl">
-              <AnimatedNumber value={Number(summary?.totalInfakSedekah || 0)} />
-            </p>
-          </div>
-          <div className="card-amanah card-hover p-5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Wakaf Produktif</p>
-            <p className="mt-2 whitespace-nowrap text-xl font-bold tabular-nums text-[#8A6508] xl:text-2xl">
-              <AnimatedNumber value={Number(summary?.totalWakaf || 0)} />
-            </p>
-          </div>
-          <div className="card-amanah card-hover p-5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Bantuan Tersalurkan</p>
-            <p className="mt-2 whitespace-nowrap text-xl font-bold tabular-nums text-slate-900 xl:text-2xl">
-              <AnimatedNumber value={Number(summary?.totalDistributedAmount || 0)} />
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              <AnimatedNumber value={Number(summary?.totalDistributionsCount || 0)} format="number" /> penyaluran terverifikasi
-            </p>
-          </div>
+          {[
+            {
+              title: 'Total Zakat Terkumpul',
+              value: Number(summary?.totalZakat || 0),
+              color: 'text-[#044E32]',
+              sub: null,
+            },
+            {
+              title: 'Total Infak & Sedekah',
+              value: Number(summary?.totalInfakSedekah || 0),
+              color: 'text-slate-900',
+              sub: null,
+            },
+            {
+              title: 'Total Wakaf Produktif',
+              value: Number(summary?.totalWakaf || 0),
+              color: 'text-[#8A6508]',
+              sub: null,
+            },
+            {
+              title: 'Bantuan Tersalurkan',
+              value: Number(summary?.totalDistributedAmount || 0),
+              color: 'text-slate-900',
+              subCount: Number(summary?.totalDistributionsCount || 0),
+            },
+          ].map((kpi, idx) => (
+            <ScrollReveal key={kpi.title} visible={statsInView} delayMs={idx * 75}>
+              <div className="card-amanah card-hover h-full p-5">
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  {kpi.title}
+                </p>
+                <p className={`mt-2 whitespace-nowrap text-xl font-bold tabular-nums xl:text-2xl ${kpi.color}`}>
+                  <AnimatedNumber value={kpi.value} active={statsInView} />
+                </p>
+                {typeof kpi.subCount === 'number' && (
+                  <p className="mt-1 text-xs text-slate-500">
+                    <AnimatedNumber value={kpi.subCount} format="number" active={statsInView} /> penyaluran terverifikasi
+                  </p>
+                )}
+              </div>
+            </ScrollReveal>
+          ))}
         </div>
 
         {summary?.chartSeries && (
           <div className="mt-6">
-            <ZiswafChart series={summary.chartSeries} />
+            <ZiswafChart series={summary.chartSeries} triggerOnScroll />
           </div>
         )}
       </section>
 
       {/* Services Section */}
-      <section id="layanan" className="bg-white border-y border-slate-200/80 py-14">
+      <section ref={servicesRef} id="layanan" className="bg-white border-y border-slate-200/80 py-14">
         <div className="mx-auto max-w-7xl px-4 sm:px-8">
           <div className="text-center max-w-2xl mx-auto">
             <span className="text-xs font-bold uppercase tracking-wider text-[#044E32]">Layanan ZISWAF</span>
@@ -232,19 +295,21 @@ export default function LandingPage() {
                 name: 'Wakaf Produktif',
                 desc: 'Pengelolaan wakaf tunai untuk pemberdayaan ekonomi mikro secara amanah dan akuntabel.',
               },
-            ].map((item) => (
-              <div key={item.name} className="card-amanah card-hover p-6 hover:border-[#088F5A]/40">
-                <div className="h-2 w-10 rounded-full bg-gradient-to-r from-[#044E32] to-[#088F5A]" />
-                <h3 className="mt-4 text-base font-bold text-slate-900">{item.name}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600">{item.desc}</p>
-              </div>
+            ].map((item, idx) => (
+              <ScrollReveal key={item.name} visible={servicesInView} delayMs={idx * 75}>
+                <div className="card-amanah card-hover h-full p-6 hover:border-[#088F5A]/40">
+                  <div className="h-2 w-10 rounded-full bg-gradient-to-r from-[#044E32] to-[#088F5A]" />
+                  <h3 className="mt-4 text-base font-bold text-slate-900">{item.name}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-600">{item.desc}</p>
+                </div>
+              </ScrollReveal>
             ))}
           </div>
         </div>
       </section>
 
       {/* Privacy Features */}
-      <section id="privasi" className="mx-auto max-w-7xl px-4 py-14 sm:px-8">
+      <section ref={privacyRef} id="privasi" className="mx-auto max-w-7xl px-4 py-14 sm:px-8">
         <div className="max-w-2xl">
           <span className="text-xs font-bold uppercase tracking-wider text-[#044E32]">
             Arsitektur Privacy-by-Design
@@ -255,37 +320,48 @@ export default function LandingPage() {
         </div>
 
         <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
-          <div className="card-amanah card-hover p-6">
-            <Lock className="h-7 w-7 text-[#044E32]" />
-            <h3 className="mt-4 text-base font-bold text-slate-900">Enkripsi AES-256-GCM</h3>
-            <p className="mt-2 text-sm text-slate-600">
-              NIK, nomor telepon, alamat, dan kondisi ekonomi mustahik dienkripsi sebelum disimpan ke
-              database PostgreSQL.
-            </p>
-          </div>
-          <div className="card-amanah card-hover p-6">
-            <EyeOff className="h-7 w-7 text-[#8A6508]" />
-            <h3 className="mt-4 text-base font-bold text-slate-900">Penyamaran & Anonimisasi</h3>
-            <p className="mt-2 text-sm text-slate-600">
-              Muzakki maupun mustahik direpresentasikan dengan alias anonim. Bahkan staf operasional
-              tanpa otorisasi khusus hanya melihat data tersamar.
-            </p>
-          </div>
-          <div className="card-amanah card-hover p-6">
-            <FileCheck2 className="h-7 w-7 text-[#044E32]" />
-            <h3 className="mt-4 text-base font-bold text-slate-900">Kendali Penuh & Log Audit</h3>
-            <p className="mt-2 text-sm text-slate-600">
-              Setiap pengguna dapat mengekspor data pribadinya, mengajukan penghapusan/anonimisasi,
-              serta memantau riwayat akses akun melalui Dasbor Privasi.
-            </p>
-          </div>
+          {[
+            {
+              icon: Lock,
+              iconColor: 'text-[#044E32]',
+              title: 'Enkripsi AES-256-GCM',
+              desc: 'NIK, nomor telepon, alamat, dan kondisi ekonomi mustahik dienkripsi sebelum disimpan ke database PostgreSQL.',
+            },
+            {
+              icon: EyeOff,
+              iconColor: 'text-[#8A6508]',
+              title: 'Penyamaran & Anonimisasi',
+              desc: 'Muzakki maupun mustahik direpresentasikan dengan alias anonim. Bahkan staf operasional tanpa otorisasi khusus hanya melihat data tersamar.',
+            },
+            {
+              icon: FileCheck2,
+              iconColor: 'text-[#044E32]',
+              title: 'Kendali Penuh & Log Audit',
+              desc: 'Setiap pengguna dapat mengekspor data pribadinya, mengajukan penghapusan/anonimisasi, serta memantau riwayat akses akun melalui Dasbor Privasi.',
+            },
+          ].map((feat, idx) => {
+            const Icon = feat.icon;
+            return (
+              <ScrollReveal key={feat.title} visible={privacyInView} delayMs={idx * 75}>
+                <div className="card-amanah card-hover h-full p-6">
+                  <Icon className={`h-7 w-7 ${feat.iconColor}`} />
+                  <h3 className="mt-4 text-base font-bold text-slate-900">{feat.title}</h3>
+                  <p className="mt-2 text-sm text-slate-600">{feat.desc}</p>
+                </div>
+              </ScrollReveal>
+            );
+          })}
         </div>
       </section>
 
       {/* Islamic Principles Section */}
-      <section id="prinsip-islam" className="bg-[#033B26] text-white py-16">
-        <div className="mx-auto max-w-7xl px-4 sm:px-8">
-          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+      <section
+        ref={principlesRef}
+        id="prinsip-islam"
+        className="relative overflow-hidden border-t-4 border-[#D4A017]/60 bg-gradient-to-b from-[#044E32] via-[#033B26] to-[#022C1C] py-16 sm:py-20 text-white"
+      >
+        <div className="relative mx-auto max-w-7xl px-4 sm:px-8">
+          <div className="relative z-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div>
               <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#FDE68A]">
                 <BookOpen className="h-4 w-4" />
@@ -301,21 +377,52 @@ export default function LandingPage() {
             </p>
           </div>
 
-          {/* Layout 5 kartu seimbang: 3 di baris atas, 2 simetris di tengah baris bawah */}
-          <div className="mt-10 flex flex-wrap justify-center gap-6">
-            {islamicPrinciples.map((p) => {
+          {/* Sub-header Kaligrafi QS. An-Nisa: 58 ringkas & menyatu tanpa kotak banner */}
+          <ScrollReveal visible={principlesInView} delayMs={50}>
+            <div className="my-6 border-y border-emerald-400/15 py-5 text-center">
+              <p
+                dir="rtl"
+                lang="ar"
+                style={{ fontFamily: "'Amiri', 'Traditional Arabic', serif" }}
+                className="text-2xl leading-relaxed text-[#FDE68A] md:text-3xl"
+              >
+                إِنَّ اللَّهَ يَأْمُرُكُمْ أَنْ تُؤَدُّوا الْأَمَانَاتِ إِلَىٰ أَهْلِهَا
+              </p>
+              <p className="mx-auto mt-2 max-w-2xl text-xs italic text-emerald-100/90 sm:text-sm">
+                &ldquo;Sesungguhnya Allah menyuruh kamu menyampaikan amanat kepada yang berhak menerimanya...&rdquo;{' '}
+                <span className="not-italic font-semibold text-[#FDE68A]">(QS. An-Nisa: 58)</span>
+              </p>
+            </div>
+          </ScrollReveal>
+
+          {/* 5 Kartu Prinsip Islam: 3 di baris atas + 2 simetris di tengah baris bawah */}
+          <div className="mt-8 flex flex-wrap justify-center gap-6">
+            {islamicPrinciples.map((p, idx) => {
               const Icon = p.icon;
               return (
-                <div
+                <ScrollReveal
                   key={p.title}
-                  className="w-full md:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)] rounded-2xl border border-white/15 bg-white/10 p-6 backdrop-blur transition-all duration-200 hover:-translate-y-0.5 hover:bg-white/15 hover:shadow-lg"
+                  visible={principlesInView}
+                  delayMs={idx * 75}
+                  className="w-full md:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)]"
                 >
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#D4A017]/20 text-[#FDE68A]">
-                    <Icon className="h-5 w-5" />
+                  <div className="group relative h-full overflow-hidden rounded-2xl border border-emerald-400/20 border-t-2 border-t-[#D4A017]/60 bg-gradient-to-br from-[#076B46]/90 via-[#055839]/90 to-[#033F28]/95 p-5 sm:p-6 backdrop-blur-md transition-all duration-300 hover:-translate-y-1.5 hover:border-[#D4A017]/70 hover:shadow-[0_12px_30px_-10px_rgba(212,160,23,0.25)]">
+                    {/* Pendaran halus aksen emas di sudut kanan atas saat hover */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-[#D4A017]/10 blur-2xl transition-opacity duration-300 group-hover:opacity-100 opacity-50"
+                    />
+                    <div className="relative z-10">
+                      <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#D4A017]/40 bg-gradient-to-br from-[#D4A017]/25 to-emerald-500/10 text-[#FDE68A] shadow-sm transition-transform duration-300 group-hover:scale-105">
+                        <Icon className="h-5 w-5" />
+                      </div>
+                      <h3 className="mt-4 text-[15px] lg:text-[13.5px] xl:text-[14.5px] font-bold tracking-tight text-white xl:whitespace-nowrap">
+                        {p.title}
+                      </h3>
+                      <p className="mt-2.5 text-sm leading-relaxed text-emerald-50/90">{p.desc}</p>
+                    </div>
                   </div>
-                  <h3 className="mt-4 text-base font-bold text-white">{p.title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-emerald-100/90">{p.desc}</p>
-                </div>
+                </ScrollReveal>
               );
             })}
           </div>
@@ -323,7 +430,7 @@ export default function LandingPage() {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-slate-200 bg-white py-8">
+      <footer className="border-t border-emerald-900/10 bg-white py-8">
         <div className="mx-auto flex max-w-7xl flex-col sm:flex-row items-center justify-between gap-4 px-4 sm:px-8 text-xs text-slate-500">
           <p>© 2026 AmanahZIS – Platform ZISWAF Berbasis Prinsip Digital Amanah.</p>
           <p>Data demonstrasi menggunakan entitas fiktif (bukan data pribadi asli).</p>
