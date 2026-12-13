@@ -16,14 +16,37 @@ async function seedDatabase(pool) {
     }
   }
 
-  // 2. Seed zakat_categories
+  // 2. Seed / sinkronisasi 22 program zakat_categories lengkap
   const categoriesData = [
-    ['ZKT-MAAL', 'Zakat Maal (Harta)', 'zakat', 'Zakat atas harta simpanan, emas, perdagangan, atau aset produktif yang memenuhi nisab & haul.'],
-    ['ZKT-PENGHASILAN', 'Zakat Penghasilan', 'zakat', 'Zakat profesi dari pendapatan rutin bulanan sesuai ketentuan syariah.'],
-    ['ZKT-FITRAH', 'Zakat Fitrah', 'zakat', 'Zakat jiwa menjelang Idul Fitri untuk pembersihan jiwa dan membantu fakir miskin.'],
-    ['INF-PENDIDIKAN', 'Infak Beasiswa Pendidikan', 'infak', 'Dana infak untuk biaya sekolah dan perlengkapan belajar keluarga prasejahtera.'],
-    ['SDK-PANGAN', 'Sedekah Pangan & Kesehatan', 'sedekah', 'Dana sedekah untuk kebutuhan pangan pokok dan pengobatan darurat.'],
-    ['WKF-PRODUKTIF', 'Wakaf Produktif UMKM', 'wakaf', 'Wakaf tunai yang dikelola secara produktif untuk pemberdayaan ekonomi umat.'],
+    // ZAKAT
+    ['ZKT-PENGHASILAN', 'Zakat Penghasilan (Profesi)', 'zakat', 'Zakat profesi atas pendapatan gaji, honorarium, atau jasa keahlian yang mencapai nisab.'],
+    ['ZKT-MAAL', 'Zakat Maal (Harta & Tabungan)', 'zakat', 'Zakat atas harta simpanan, tabungan, deposito, atau surat berharga yang memenuhi nisab & haul.'],
+    ['ZKT-FITRAH', 'Zakat Fitrah', 'zakat', 'Zakat jiwa yang wajib ditunaikan setiap muslim menjelang Idul Fitri untuk menyucikan jiwa.'],
+    ['ZKT-EMAS', 'Zakat Emas & Perak', 'zakat', 'Zakat atas kepemilikan logam mulia emas dan perak yang telah mencapai nisab 85 gram emas dan haul 1 tahun.'],
+    ['ZKT-NIAGA', 'Zakat Perniagaan', 'zakat', 'Zakat atas aset usaha perdagangan, inventori barang dagangan, dan piutang lancar usaha.'],
+    ['ZKT-PERTANIAN', 'Zakat Pertanian & Peternakan', 'zakat', 'Zakat hasil panen pertanian, perkebunan, serta hewan ternak sesuai ketentuan nisab syariah.'],
+    ['ZKT-FIDYAH', 'Fidyah', 'zakat', 'Pengganti kewajiban puasa Ramadhan bagi muslim yang uzur syari permanen berupa memberi makan fakir miskin.'],
+
+    // INFAK
+    ['INF-PENDIDIKAN', 'Infak Pendidikan & Beasiswa', 'infak', 'Dana infak terikat untuk beasiswa sekolah, kuliah, dan perlengkapan belajar anak yatim & dhuafa.'],
+    ['INF-MASJID', 'Infak Pembangunan & Renovasi Masjid', 'infak', 'Dukungan dana infak untuk pembangunan, pemugaran, dan sarana ibadah masjid/mushola.'],
+    ['INF-KESEHATAN', 'Infak Kesehatan & Klinik Dhuafa', 'infak', 'Layanan pengobatan gratis, ambulans umat, dan bantuan biaya medis keluarga prasejahtera.'],
+    ['INF-DAKWAH', 'Infak Operasional Dakwah & Yatim', 'infak', 'Pembinaan yatim piatu, pengiriman dai pelosok, dan pemberdayaan literasi Al-Quran.'],
+    ['INF-UMUM', 'Infak Umum', 'infak', 'Dana infak tidak terikat untuk disalurkan ke program kemaslahatan umat paling prioritas.'],
+
+    // SEDEKAH
+    ['SDK-PANGAN', 'Sedekah Pangan & Jumat Berkah', 'sedekah', 'Distribusi paket sembako keluarga prasejahtera dan hidangan siap saji Jumat Berkah.'],
+    ['SDK-BENCANA', 'Sedekah Tanggap Bencana & Kemanusiaan', 'sedekah', 'Bantuan darurat logistik, evakuasi, dan pemulihan pascabencana alam maupun krisis kemanusiaan.'],
+    ['SDK-AIR', 'Sedekah Air Bersih & Sumur', 'sedekah', 'Penyediaan pasokan air bersih bagi wilayah terdampak kekeringan dan krisis sanitasi.'],
+    ['SDK-JARIYAH', 'Sedekah Jariyah', 'sedekah', 'Sedekah berkelanjutan untuk fasilitas publik, mushaf Al-Quran, dan sarana ilmu bermanfaat.'],
+    ['SDK-SUBUH', 'Sedekah Subuh', 'sedekah', 'Program sedekah rutin harian di waktu subuh untuk membantu kebutuhan mendesak fakir miskin.'],
+
+    // WAKAF
+    ['WKF-PRODUKTIF', 'Wakaf Produktif UMKM', 'wakaf', 'Wakaf tunai yang dikelola secara produktif untuk permodalan dan pemberdayaan UMKM umat.'],
+    ['WKF-MASJID', 'Wakaf Tanah & Pembangunan Masjid', 'wakaf', 'Pembebasan lahan dan pembangunan fisik masjid sebagai aset wakaf abadi umat.'],
+    ['WKF-SUMUR', 'Wakaf Sumur & Sarana Air Bersih', 'wakaf', 'Pembangunan sumur bor dan instalasi air bersih permanen untuk masyarakat desa terpencil.'],
+    ['WKF-PESANTREN', 'Wakaf Pendidikan & Pesantren', 'wakaf', 'Pembangunan asrama santri, ruang kelas madrasah, dan perpustakaan pesantren.'],
+    ['WKF-ALKES', 'Wakaf Alat Kesehatan', 'wakaf', 'Pengadaan alat medis rumah sakit/klinik umat yang manfaatnya terus mengalir bagi pasien dhuafa.'],
   ];
 
   for (const [code, name, ziswafType, description] of categoriesData) {
@@ -32,6 +55,11 @@ async function seedDatabase(pool) {
       await pool.query(
         'INSERT INTO zakat_categories (code, name, ziswaf_type, description) VALUES ($1, $2, $3, $4)',
         [code, name, ziswafType, description]
+      );
+    } else {
+      await pool.query(
+        'UPDATE zakat_categories SET name = $1, ziswaf_type = $2, description = $3 WHERE code = $4',
+        [name, ziswafType, description, code]
       );
     }
   }
@@ -228,7 +256,7 @@ async function seedDatabase(pool) {
   await pool.query(
     `INSERT INTO assistance_applications
       (application_code, mustahik_user_id, category_id, requested_amount, urgency_level, purpose_summary, economic_snapshot_enc, status)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, 'submitted')`,
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
     [
       'BANT-2026-0002',
       mustahik2Id,

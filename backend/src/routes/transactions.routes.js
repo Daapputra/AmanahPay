@@ -9,17 +9,130 @@ const { recordAuditLog } = require('../utils/audit');
 
 const router = express.Router();
 
-// GET /api/transactions/categories
+// GET /api/transactions/categories (Daftar program ZISWAF aktif untuk form transaksi & pengajuan)
 router.get('/categories', async (_req, res) => {
   try {
     const pool = getPool();
     const resCat = await pool.query(
-      'SELECT id, code, name, ziswaf_type, description FROM zakat_categories WHERE is_active = TRUE ORDER BY id ASC'
+      'SELECT id, code, name, ziswaf_type, description, is_active FROM zakat_categories WHERE is_active = TRUE ORDER BY id ASC'
     );
     return res.json({ categories: resCat.rows });
   } catch (err) {
     console.error('Categories error:', err);
     return res.status(500).json({ error: 'Gagal memuat kategori ZISWAF.' });
+  }
+});
+
+// GET /api/transactions/categories/all (Manajemen program ZISWAF oleh Admin termasuk nonaktif)
+router.get('/categories/all', authenticateJWT, requireRole('admin'), async (_req, res) => {
+  try {
+    const pool = getPool();
+    const resCat = await pool.query(
+      'SELECT id, code, name, ziswaf_type, description, is_active, created_at FROM zakat_categories ORDER BY id ASC'
+    );
+    return res.json({ categories: resCat.rows });
+  } catch (err) {
+    console.error('All categories error:', err);
+    return res.status(500).json({ error: 'Gagal memuat seluruh program ZISWAF.' });
+  }
+});
+
+// POST /api/transactions/categories (Admin menambah program/kategori ZISWAF baru)
+router.post('/categories', authenticateJWT, requireRole('admin'), async (req, res) => {
+  try {
+    const rawCode = sanitizeText(req.body.code || '', 40).toUpperCase().replace(/[^A-Z0-9-]/g, '');
+    const name = sanitizeText(req.body.name || '', 100);
+    const ziswafType = String(req.body.ziswafType || '').trim().toLowerCase();
+    const description = sanitizeText(req.body.description || '', 400);
+
+    if (!['zakat', 'infak', 'sedekah', 'wakaf'].includes(ziswafType)) {
+      return res.status(400).json({ error: 'Tipe ZISWAF harus salah satu dari zakat, infak, sedekah, atau wakaf.' });
+    }
+    if (name.length < 3 || description.length < 5) {
+      return res.status(400).json({ error: 'Nama program dan deskripsi wajib diisi dengan lengkap.' });
+    }
+
+    const prefixMap = { zakat: 'ZKT', infak: 'INF', sedekah: 'SDK', wakaf: 'WKF' };
+    const code = rawCode.length >= 3 ? rawCode : `${prefixMap[ziswafType]}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+
+    const pool = getPool();
+    const dup = await pool.query('SELECT id FROM zakat_categories WHERE code = $1', [code]);
+    if (dup.rowCount > 0) {
+      return res.status(409).json({ error: `Kode program ${code} sudah terdaftar.` });
+    }
+
+    const inserted = await pool.query(
+      `INSERT INTO zakat_categories (code, name, ziswaf_type, description, is_active)
+       VALUES ($1, $2, $3, $4, TRUE)
+       RETURNING id, code, name, ziswaf_type, description, is_active`,
+      [code, name, ziswafType, description]
+    );
+
+    await recordAuditLog({
+      actorUserId: req.user.id,
+      actorRole: req.user.role,
+      action: 'CREATE_ZISWAF_CATEGORY',
+      resourceType: 'zakat_categories',
+      resourceId: code,
+      isSensitiveAccess: false,
+      details: `Admin menambahkan program ZISWAF baru: ${name} (${code})`,
+      req,
+    });
+
+    return res.status(201).json({
+      message: `Program "${name}" berhasil ditambahkan.`,
+      category: inserted.rows[0],
+    });
+  } catch (err) {
+    console.error('Create category error:', err);
+    return res.status(500).json({ error: 'Gagal menambahkan program ZISWAF.' });
+  }
+});
+
+// PATCH /api/transactions/categories/:id (Admin mengaktifkan/menonaktifkan atau memperbarui program ZISWAF)
+router.patch('/categories/:id', authenticateJWT, requireRole('admin'), async (req, res) => {
+  try {
+    const catId = Number(req.params.id);
+    if (!Number.isInteger(catId) || catId <= 0) {
+      return res.status(400).json({ error: 'ID program tidak valid.' });
+    }
+
+    const pool = getPool();
+    const existingRes = await pool.query('SELECT * FROM zakat_categories WHERE id = $1', [catId]);
+    if (existingRes.rowCount === 0) {
+      return res.status(404).json({ error: 'Program ZISWAF tidak ditemukan.' });
+    }
+    const current = existingRes.rows[0];
+
+    const nextName = req.body.name !== undefined ? sanitizeText(req.body.name, 100) : current.name;
+    const nextDesc =
+      req.body.description !== undefined ? sanitizeText(req.body.description, 400) : current.description;
+    const nextActive = typeof req.body.isActive === 'boolean' ? req.body.isActive : Boolean(current.is_active);
+
+    if (nextName.length < 3) {
+      return res.status(400).json({ error: 'Nama program minimal 3 karakter.' });
+    }
+
+    await pool.query(
+      'UPDATE zakat_categories SET name = $1, description = $2, is_active = $3 WHERE id = $4',
+      [nextName, nextDesc, nextActive, catId]
+    );
+
+    await recordAuditLog({
+      actorUserId: req.user.id,
+      actorRole: req.user.role,
+      action: 'UPDATE_ZISWAF_CATEGORY',
+      resourceType: 'zakat_categories',
+      resourceId: current.code,
+      isSensitiveAccess: false,
+      details: `Memperbarui program ${current.code}: active=${nextActive}`,
+      req,
+    });
+
+    return res.json({ message: `Program "${nextName}" berhasil diperbarui.` });
+  } catch (err) {
+    console.error('Update category error:', err);
+    return res.status(500).json({ error: 'Gagal memperbarui program ZISWAF.' });
   }
 });
 
@@ -29,6 +142,7 @@ router.get('/', authenticateJWT, requireRole('admin', 'muzakki'), async (req, re
     const pool = getPool();
     const typeFilter = req.query.type ? String(req.query.type).toLowerCase() : null;
     const statusFilter = req.query.status ? String(req.query.status).toLowerCase() : null;
+    const categoryIdFilter = req.query.categoryId ? Number(req.query.categoryId) : null;
 
     let query = `
       SELECT id, receipt_number, muzakki_user_id, category_id, ziswaf_type, amount,
@@ -47,6 +161,11 @@ router.get('/', authenticateJWT, requireRole('admin', 'muzakki'), async (req, re
     if (typeFilter && ['zakat', 'infak', 'sedekah', 'wakaf'].includes(typeFilter)) {
       params.push(typeFilter);
       query += ` AND ziswaf_type = $${params.length}`;
+    }
+
+    if (Number.isInteger(categoryIdFilter) && categoryIdFilter > 0) {
+      params.push(categoryIdFilter);
+      query += ` AND category_id = $${params.length}`;
     }
 
     if (statusFilter && ['pending', 'verified', 'rejected'].includes(statusFilter)) {
@@ -74,6 +193,7 @@ router.get('/', authenticateJWT, requireRole('admin', 'muzakki'), async (req, re
       return {
         id: row.id,
         receiptNumber: row.receipt_number,
+        categoryId: row.category_id,
         ziswafType: row.ziswaf_type,
         categoryCode: cat.code || '',
         categoryName: cat.name || '-',

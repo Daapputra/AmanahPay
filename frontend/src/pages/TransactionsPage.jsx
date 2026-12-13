@@ -1,25 +1,57 @@
 import React, { useEffect, useState } from 'react';
-import { Wallet, Download, CheckCircle2, XCircle, Printer, Lock } from 'lucide-react';
+import {
+  Wallet,
+  Download,
+  CheckCircle2,
+  XCircle,
+  Printer,
+  Lock,
+  Layers,
+  Plus,
+  ChevronDown,
+  ChevronUp,
+} from 'lucide-react';
 import Layout from '../components/Layout';
 import Modal from '../components/Modal';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import { formatIDR, formatDateTime, STATUS_STYLES } from '../utils/format';
+import {
+  formatIDR,
+  formatDateTime,
+  formatThousandID,
+  parseDigitsToNumber,
+  groupCategoriesByType,
+  STATUS_STYLES,
+} from '../utils/format';
+
+const QUICK_NOMINALS = [50000, 100000, 250000, 500000, 1000000];
 
 export default function TransactionsPage() {
   const { user } = useAuth();
   const [categories, setCategories] = useState([]);
+  const [allCategories, setAllCategories] = useState([]);
   const [transactions, setTransactions] = useState([]);
+
+  // Filter daftar transaksi
   const [typeFilter, setTypeFilter] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
 
   // Form Muzakki
   const [categoryId, setCategoryId] = useState('');
-  const [amount, setAmount] = useState('500000');
+  const [amountDisplay, setAmountDisplay] = useState('500.000');
   const [paymentMethod, setPaymentMethod] = useState('Transfer Bank Syariah');
   const [notes, setNotes] = useState('');
   const [isAnonymousPublic, setIsAnonymousPublic] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+
+  // Admin Program Management
+  const [showProgramManager, setShowProgramManager] = useState(false);
+  const [newProgType, setNewProgType] = useState('zakat');
+  const [newProgCode, setNewProgCode] = useState('');
+  const [newProgName, setNewProgName] = useState('');
+  const [newProgDesc, setNewProgDesc] = useState('');
+  const [savingProg, setSavingProg] = useState(false);
 
   const [receiptModal, setReceiptModal] = useState({ open: false, data: null });
   const [feedback, setFeedback] = useState('');
@@ -29,13 +61,22 @@ export default function TransactionsPage() {
     try {
       const qs = new URLSearchParams();
       if (typeFilter) qs.set('type', typeFilter);
+      if (categoryFilter) qs.set('categoryId', categoryFilter);
       if (statusFilter) qs.set('status', statusFilter);
 
-      const [catRes, txRes] = await Promise.all([
+      const requests = [
         api.get('/transactions/categories'),
         api.get(`/transactions${qs.toString() ? `?${qs.toString()}` : ''}`),
-      ]);
+      ];
+      if (user?.role === 'admin') {
+        requests.push(api.get('/transactions/categories/all'));
+      }
+
+      const [catRes, txRes, allCatRes] = await Promise.all(requests);
       setCategories(catRes.categories);
+      if (allCatRes) {
+        setAllCategories(allCatRes.categories);
+      }
       if (!categoryId && catRes.categories.length > 0) {
         setCategoryId(String(catRes.categories[0].id));
       }
@@ -47,17 +88,33 @@ export default function TransactionsPage() {
 
   useEffect(() => {
     loadData();
-  }, [typeFilter, statusFilter]);
+  }, [typeFilter, categoryFilter, statusFilter]);
+
+  function handleNominalInputChange(e) {
+    const formatted = formatThousandID(e.target.value);
+    setAmountDisplay(formatted);
+  }
+
+  function handleQuickSelectNominal(val) {
+    setAmountDisplay(formatThousandID(val));
+  }
 
   async function handleCreateTransaction(e) {
     e.preventDefault();
     setError('');
     setFeedback('');
+
+    const numericAmount = parseDigitsToNumber(amountDisplay);
+    if (!Number.isInteger(numericAmount) || numericAmount < 10000) {
+      setError('Nominal minimal transaksi adalah Rp 10.000.');
+      return;
+    }
+
     setSubmitting(true);
     try {
       const res = await api.post('/transactions', {
         categoryId: Number(categoryId),
-        amount: Number(amount),
+        amount: numericAmount, // Dikirim ke backend sebagai integer/number murni tanpa titik
         paymentMethod,
         notes,
         isAnonymousPublic,
@@ -69,6 +126,44 @@ export default function TransactionsPage() {
       setError(err.message);
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleAddProgram(e) {
+    e.preventDefault();
+    setError('');
+    setFeedback('');
+    setSavingProg(true);
+    try {
+      const res = await api.post('/transactions/categories', {
+        ziswafType: newProgType,
+        code: newProgCode,
+        name: newProgName,
+        description: newProgDesc,
+      });
+      setFeedback(res.message);
+      setNewProgCode('');
+      setNewProgName('');
+      setNewProgDesc('');
+      await loadData();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSavingProg(false);
+    }
+  }
+
+  async function handleToggleProgramActive(cat) {
+    setError('');
+    setFeedback('');
+    try {
+      const res = await api.patch(`/transactions/categories/${cat.id}`, {
+        isActive: !cat.is_active,
+      });
+      setFeedback(res.message);
+      await loadData();
+    } catch (err) {
+      setError(err.message);
     }
   }
 
@@ -125,13 +220,26 @@ export default function TransactionsPage() {
     window.URL.revokeObjectURL(url);
   }
 
+  const groupedActiveCategories = groupCategoriesByType(categories);
+  const selectedCategoryObj = categories.find((c) => String(c.id) === String(categoryId));
+  const currentNumericAmount = parseDigitsToNumber(amountDisplay);
+
+  const filterableCategories = typeFilter
+    ? (user?.role === 'admin' && allCategories.length > 0 ? allCategories : categories).filter(
+        (c) => c.ziswaf_type === typeFilter
+      )
+    : user?.role === 'admin' && allCategories.length > 0
+    ? allCategories
+    : categories;
+  const groupedFilterCategories = groupCategoriesByType(filterableCategories);
+
   return (
     <Layout
       title="Manajemen Transaksi ZISWAF"
       subtitle={
         user?.role === 'muzakki'
           ? 'Tunaikan zakat, infak, sedekah, wakaf serta unduh bukti pembayaran pribadi'
-          : 'Kelola verifikasi pembayaran ZISWAF dengan anonimitas identitas muzakki'
+          : 'Kelola program ZISWAF dan verifikasi pembayaran dengan anonimitas identitas muzakki'
       }
     >
       {error && (
@@ -150,80 +258,125 @@ export default function TransactionsPage() {
         <div className="card-amanah mb-8 p-6">
           <div className="flex items-center gap-2.5">
             <Wallet className="h-5 w-5 text-[#047857]" />
-            <h2 className="text-base font-bold text-slate-900">Tunaikan Zakat, Infak, Sedekah atau Wakaf</h2>
+            <h2 className="text-base font-bold text-slate-900">
+              Tunaikan Zakat, Infak, Sedekah atau Wakaf
+            </h2>
           </div>
 
-          <form onSubmit={handleCreateTransaction} className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">Kategori ZISWAF</label>
-              <select
-                value={categoryId}
-                onChange={(e) => setCategoryId(e.target.value)}
-                className="input-amanah"
-              >
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} ({c.ziswaf_type.toUpperCase()})
-                  </option>
-                ))}
-              </select>
+          <form onSubmit={handleCreateTransaction} className="mt-5 space-y-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="sm:col-span-2 lg:col-span-1">
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Kategori & Program ZISWAF
+                </label>
+                <select
+                  value={categoryId}
+                  onChange={(e) => setCategoryId(e.target.value)}
+                  className="input-amanah"
+                >
+                  {groupedActiveCategories.map((group) => (
+                    <optgroup key={group.type} label={`--- ${group.label.toUpperCase()} ---`}>
+                      {group.items.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+                {selectedCategoryObj && (
+                  <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">
+                    {selectedCategoryObj.description}
+                  </p>
+                )}
+              </div>
+
+              <div className="sm:col-span-2 lg:col-span-1">
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Nominal (Rp)
+                </label>
+                <div className="relative">
+                  <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-xs font-bold text-slate-500">
+                    Rp
+                  </span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    required
+                    value={amountDisplay}
+                    onChange={handleNominalInputChange}
+                    placeholder="500.000"
+                    className="input-amanah pl-10 font-semibold text-slate-900"
+                  />
+                </div>
+
+                {/* Quick-Select Nominal Buttons */}
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {QUICK_NOMINALS.map((nom) => {
+                    const isSelected = currentNumericAmount === nom;
+                    return (
+                      <button
+                        key={nom}
+                        type="button"
+                        onClick={() => handleQuickSelectNominal(nom)}
+                        className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                          isSelected
+                            ? 'border-[#047857] bg-[#047857] text-white shadow-sm'
+                            : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-[#047857]/50 hover:bg-emerald-50/60'
+                        }`}
+                      >
+                        Rp {formatThousandID(nom)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Metode Pembayaran
+                </label>
+                <select
+                  value={paymentMethod}
+                  onChange={(e) => setPaymentMethod(e.target.value)}
+                  className="input-amanah"
+                >
+                  <option value="Transfer Bank Syariah">Transfer Bank Syariah</option>
+                  <option value="Virtual Account BSI">Virtual Account BSI</option>
+                  <option value="QRIS Syariah">QRIS Syariah</option>
+                  <option value="Dompet Digital">Dompet Digital</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Niat / Catatan (Terenkripsi)
+                </label>
+                <input
+                  type="text"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Doa / catatan pribadi"
+                  className="input-amanah"
+                />
+              </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">Nominal (Rp)</label>
-              <input
-                type="number"
-                min={10000}
-                step={1000}
-                required
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                className="input-amanah"
-              />
-            </div>
+            <div className="flex flex-col gap-3 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-2">
+                <input
+                  id="anonCheck"
+                  type="checkbox"
+                  checked={isAnonymousPublic}
+                  onChange={(e) => setIsAnonymousPublic(e.target.checked)}
+                  className="h-4 w-4 rounded border-slate-300 text-[#047857]"
+                />
+                <label htmlFor="anonCheck" className="text-xs text-slate-600">
+                  Anonimkan identitas saya pada statistik dan pelaporan eksternal (direkomendasikan).
+                </label>
+              </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">Metode Pembayaran</label>
-              <select
-                value={paymentMethod}
-                onChange={(e) => setPaymentMethod(e.target.value)}
-                className="input-amanah"
-              >
-                <option value="Transfer Bank Syariah">Transfer Bank Syariah</option>
-                <option value="Virtual Account BSI">Virtual Account BSI</option>
-                <option value="QRIS Syariah">QRIS Syariah</option>
-                <option value="Dompet Digital">Dompet Digital</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Niat / Catatan (Terenkripsi)
-              </label>
-              <input
-                type="text"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Doa / catatan pribadi"
-                className="input-amanah"
-              />
-            </div>
-
-            <div className="sm:col-span-2 lg:col-span-3 flex items-center gap-2">
-              <input
-                id="anonCheck"
-                type="checkbox"
-                checked={isAnonymousPublic}
-                onChange={(e) => setIsAnonymousPublic(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 text-[#047857]"
-              />
-              <label htmlFor="anonCheck" className="text-xs text-slate-600">
-                Anonimkan identitas saya pada statistik dan pelaporan eksternal (direkomendasikan).
-              </label>
-            </div>
-
-            <div className="flex justify-end">
-              <button type="submit" disabled={submitting} className="btn-emerald w-full">
+              <button type="submit" disabled={submitting} className="btn-emerald sm:w-auto">
                 <Lock className="h-4 w-4" />
                 {submitting ? 'Memproses...' : 'Kirim Pembayaran'}
               </button>
@@ -232,16 +385,163 @@ export default function TransactionsPage() {
         </div>
       )}
 
+      {/* Admin Program & Category Management */}
+      {user?.role === 'admin' && (
+        <div className="card-amanah mb-6 p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <Layers className="h-5 w-5 text-[#047857]" />
+              <div>
+                <h2 className="text-base font-bold text-slate-900">
+                  Manajemen Program & Kategori ZISWAF ({allCategories.length} Program)
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Kelola daftar program Zakat, Infak, Sedekah, dan Wakaf yang tersedia bagi Muzakki & Mustahik.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowProgramManager((prev) => !prev)}
+              className="btn-outline py-1.5 px-3 text-xs"
+            >
+              {showProgramManager ? (
+                <>
+                  Tutup Panel <ChevronUp className="h-4 w-4" />
+                </>
+              ) : (
+                <>
+                  Kelola Program <ChevronDown className="h-4 w-4" />
+                </>
+              )}
+            </button>
+          </div>
+
+          {showProgramManager && (
+            <div className="mt-5 space-y-5 border-t border-slate-100 pt-5">
+              <form
+                onSubmit={handleAddProgram}
+                className="grid grid-cols-1 gap-3 rounded-xl border border-emerald-100 bg-emerald-50/40 p-4 sm:grid-cols-2 lg:grid-cols-5"
+              >
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                    Tipe Dana
+                  </label>
+                  <select
+                    value={newProgType}
+                    onChange={(e) => setNewProgType(e.target.value)}
+                    className="input-amanah py-2 text-xs"
+                  >
+                    <option value="zakat">Zakat</option>
+                    <option value="infak">Infak</option>
+                    <option value="sedekah">Sedekah</option>
+                    <option value="wakaf">Wakaf</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                    Kode (Opsional)
+                  </label>
+                  <input
+                    type="text"
+                    value={newProgCode}
+                    onChange={(e) => setNewProgCode(e.target.value)}
+                    placeholder="Mis. WKF-MASJID2"
+                    className="input-amanah py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                    Nama Program *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newProgName}
+                    onChange={(e) => setNewProgName(e.target.value)}
+                    placeholder="Nama program ZISWAF"
+                    className="input-amanah py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                    Deskripsi Singkat *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newProgDesc}
+                    onChange={(e) => setNewProgDesc(e.target.value)}
+                    placeholder="Penjelasan penyaluran program"
+                    className="input-amanah py-2 text-xs"
+                  />
+                </div>
+                <div className="flex items-end">
+                  <button type="submit" disabled={savingProg} className="btn-emerald w-full py-2 text-xs">
+                    <Plus className="h-3.5 w-3.5" />
+                    {savingProg ? 'Menyimpan...' : 'Tambah Program'}
+                  </button>
+                </div>
+              </form>
+
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+                {groupCategoriesByType(allCategories).map((group) => (
+                  <div key={group.type} className="rounded-xl border border-slate-200 p-3.5">
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                      <span className="text-xs font-bold uppercase tracking-wider text-[#047857]">
+                        {group.label}
+                      </span>
+                      <span className="text-[11px] font-semibold text-slate-500">
+                        {group.items.length} program
+                      </span>
+                    </div>
+                    <ul className="mt-2.5 space-y-2 text-xs">
+                      {group.items.map((item) => (
+                        <li
+                          key={item.id}
+                          className="flex items-start justify-between gap-2 rounded-lg bg-slate-50 p-2"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="font-semibold text-slate-800 leading-snug">{item.name}</p>
+                            <p className="text-[10px] font-mono text-slate-400">{item.code}</p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleProgramActive(item)}
+                            className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                              item.is_active
+                                ? 'border-emerald-200 bg-emerald-50 text-[#047857]'
+                                : 'border-slate-200 bg-slate-200/70 text-slate-600'
+                            }`}
+                          >
+                            {item.is_active ? 'Aktif' : 'Nonaktif'}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Transactions List */}
       <div className="card-amanah p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-base font-bold text-slate-900">
-            {user?.role === 'muzakki' ? 'Riwayat Transaksi Pribadi' : 'Daftar Seluruh Transaksi ZISWAF'}
+            {user?.role === 'muzakki'
+              ? 'Riwayat Transaksi Pribadi'
+              : 'Daftar Seluruh Transaksi ZISWAF'}
           </h2>
           <div className="flex flex-wrap gap-2">
             <select
               value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value)}
+              onChange={(e) => {
+                setTypeFilter(e.target.value);
+                setCategoryFilter('');
+              }}
               className="input-amanah w-auto py-1.5 text-xs"
             >
               <option value="">Semua Tipe</option>
@@ -250,6 +550,24 @@ export default function TransactionsPage() {
               <option value="sedekah">Sedekah</option>
               <option value="wakaf">Wakaf</option>
             </select>
+
+            <select
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value)}
+              className="input-amanah w-auto max-w-[230px] py-1.5 text-xs"
+            >
+              <option value="">Semua Program / Kategori</option>
+              {groupedFilterCategories.map((group) => (
+                <optgroup key={group.type} label={group.label.toUpperCase()}>
+                  {group.items.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
@@ -277,13 +595,22 @@ export default function TransactionsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
+              {transactions.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="py-6 text-center text-xs text-slate-500">
+                    Tidak ada transaksi yang sesuai dengan filter saat ini.
+                  </td>
+                </tr>
+              )}
               {transactions.map((tx) => (
                 <tr key={tx.id}>
                   <td className="py-3 pr-4 font-bold text-slate-900">{tx.receiptNumber}</td>
                   <td className="py-3 pr-4 text-xs text-slate-600">{tx.donorDisplay}</td>
                   <td className="py-3 pr-4">
                     <span className="font-medium text-slate-800">{tx.categoryName}</span>
-                    <span className="block text-[11px] uppercase text-slate-400">{tx.paymentMethod}</span>
+                    <span className="block text-[11px] uppercase text-slate-400">
+                      {tx.ziswafType} · {tx.paymentMethod}
+                    </span>
                   </td>
                   <td className="py-3 pr-4 font-bold text-[#047857]">{formatIDR(tx.amount)}</td>
                   <td className="py-3 pr-4">
@@ -343,7 +670,9 @@ export default function TransactionsPage() {
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-5 space-y-2.5 text-sm">
               <div className="flex justify-between border-b border-emerald-200 pb-2">
                 <span className="font-bold text-[#047857]">{receiptModal.data.issuedBy}</span>
-                <span className="font-mono font-bold text-slate-900">{receiptModal.data.receiptNumber}</span>
+                <span className="font-mono font-bold text-slate-900">
+                  {receiptModal.data.receiptNumber}
+                </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-600">Muzakki</span>
@@ -357,7 +686,9 @@ export default function TransactionsPage() {
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-600">Nominal</span>
-                <span className="text-base font-bold text-[#047857]">{formatIDR(receiptModal.data.amount)}</span>
+                <span className="text-base font-bold text-[#047857]">
+                  {formatIDR(receiptModal.data.amount)}
+                </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-600">Metode & Status</span>
@@ -374,11 +705,7 @@ export default function TransactionsPage() {
             </div>
 
             <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="btn-outline text-xs"
-              >
+              <button type="button" onClick={() => window.print()} className="btn-outline text-xs">
                 <Printer className="h-4 w-4" /> Cetak
               </button>
               <button

@@ -298,3 +298,38 @@ test('8. Filtered transactions, assistance lists, privacy overview & admin acces
     .send({ isActive: false });
   assert.equal(staffPatch.status, 403);
 });
+
+test('9. Complete 22 ZISWAF programs, category filter & Admin program management', async () => {
+  const catRes = await request(app).get('/api/transactions/categories');
+  assert.equal(catRes.status, 200);
+  const cats = catRes.body.categories;
+  assert.equal(cats.length, 22);
+  assert.equal(cats.filter((c) => c.ziswaf_type === 'zakat').length, 7);
+  assert.equal(cats.filter((c) => c.ziswaf_type === 'infak').length, 5);
+  assert.equal(cats.filter((c) => c.ziswaf_type === 'sedekah').length, 5);
+  assert.equal(cats.filter((c) => c.ziswaf_type === 'wakaf').length, 5);
+
+  // Muzakki cannot create new program category (RBAC)
+  const deniedCreate = await request(app)
+    .post('/api/transactions/categories')
+    .set('Authorization', `Bearer ${muzakki1Token}`)
+    .send({ ziswafType: 'wakaf', name: 'Wakaf Uji', description: 'Deskripsi program uji' });
+  assert.equal(deniedCreate.status, 403);
+
+  // Admin can create & toggle program category
+  const createdCat = await request(app)
+    .post('/api/transactions/categories')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({
+      ziswafType: 'wakaf',
+      code: 'WKF-DIGITAL',
+      name: 'Wakaf Infrastruktur Digital Dakwah',
+      description: 'Pengembangan infrastruktur teknologi dakwah dan pendidikan umat.',
+    });
+  assert.equal(createdCat.status, 201);
+
+  const filterByCat = await request(app)
+    .get(`/api/transactions?categoryId=${cats[0].id}`)
+    .set('Authorization', `Bearer ${adminToken}`);
+  assert.equal(filterByCat.status, 200);
+});

@@ -4,7 +4,7 @@ import Layout from '../components/Layout';
 import Modal from '../components/Modal';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import { formatIDR, formatDateTime, STATUS_STYLES } from '../utils/format';
+import { formatIDR, formatDateTime, groupCategoriesByType, STATUS_STYLES } from '../utils/format';
 
 export default function AssistancePage() {
   const { user } = useAuth();
@@ -169,10 +169,14 @@ export default function AssistancePage() {
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">Program Bantuan</label>
                 <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className="input-amanah">
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
+                  {groupCategoriesByType(categories).map((group) => (
+                    <optgroup key={group.type} label={`--- ${group.label.toUpperCase()} ---`}>
+                      {group.items.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </optgroup>
                   ))}
                 </select>
               </div>

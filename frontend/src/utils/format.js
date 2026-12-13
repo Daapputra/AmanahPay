@@ -6,6 +6,46 @@ export function formatIDR(value) {
   }).format(Number(value || 0));
 }
 
+/**
+ * Ekstrak digit murni dari string input (mis. "2.500.000" -> 2500000).
+ */
+export function parseDigitsToNumber(rawValue) {
+  const digits = String(rawValue ?? '').replace(/\D/g, '');
+  if (!digits) return 0;
+  return parseInt(digits, 10);
+}
+
+/**
+ * Format input angka ke pemisah ribuan titik khas Indonesia secara real-time
+ * (mis. "500000" -> "500.000", "2500000" -> "2.500.000", "" -> "").
+ */
+export function formatThousandID(rawValue) {
+  const digits = String(rawValue ?? '')
+    .replace(/\D/g, '')
+    .replace(/^0+(?=\d)/, '');
+  if (!digits) return '';
+  if (digits === '0') return '0';
+  return new Intl.NumberFormat('id-ID').format(parseInt(digits, 10));
+}
+
+export const ZISWAF_TYPE_LABELS = {
+  zakat: 'Zakat',
+  infak: 'Infak',
+  sedekah: 'Sedekah',
+  wakaf: 'Wakaf',
+};
+
+export function groupCategoriesByType(categories = []) {
+  const order = ['zakat', 'infak', 'sedekah', 'wakaf'];
+  return order
+    .map((type) => ({
+      type,
+      label: ZISWAF_TYPE_LABELS[type] || type.toUpperCase(),
+      items: categories.filter((c) => c.ziswaf_type === type),
+    }))
+    .filter((group) => group.items.length > 0);
+}
+
 export function formatDateTime(value) {
   if (!value) return '-';
   return new Intl.DateTimeFormat('id-ID', {
