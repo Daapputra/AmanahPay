@@ -84,7 +84,7 @@ export default function RegisterPage() {
                       : 'border-slate-200 bg-white text-slate-600'
                     }`}
                 >
-                  <p className="text-sm font-bold">Muzakki (Pengirim)</p>
+                  <p className="text-sm font-bold">Muzakki</p>
                   <p className="text-[11px] opacity-80">Tunaikan Zakat, Infak, Sedekah & Wakaf</p>
                 </button>
                 <button
@@ -95,7 +95,7 @@ export default function RegisterPage() {
                       : 'border-slate-200 bg-white text-slate-600'
                     }`}
                 >
-                  <p className="text-sm font-bold">Mustahik (Penerima)</p>
+                  <p className="text-sm font-bold">Mustahik</p>
                   <p className="text-[11px] opacity-80">Ajukan bantuan dengan privasi terjaga</p>
                 </button>
               </div>

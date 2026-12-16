@@ -5,8 +5,8 @@ async function seedDatabase(pool) {
   // 1. Seed roles
   const rolesData = [
     ['admin', 'Pengelola lembaga ZISWAF dengan kontrol verifikasi, penyaluran, dan audit'],
-    ['muzakki', 'Donatur / pembayar zakat, infak, sedekah, dan wakaf'],
-    ['mustahik', 'Penerima manfaat zakat yang berhak berdasarkan 8 asnaf'],
+    ['muzakki', 'Muzakki yang menunaikan zakat, infak, sedekah, dan wakaf'],
+    ['mustahik', 'Mustahik yang berhak atas penyaluran zakat berdasarkan 8 asnaf'],
   ];
 
   for (const [name, description] of rolesData) {

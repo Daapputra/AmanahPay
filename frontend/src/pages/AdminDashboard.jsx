@@ -68,7 +68,7 @@ export default function AdminDashboard() {
       setSuccessModal({
         open: true,
         title: 'Verifikasi Mustahik Berhasil',
-        message: 'Status kelayakan penerima manfaat telah diperbarui dan dicatat di Log Audit.',
+        message: 'Status kelayakan Mustahik telah diperbarui dan dicatat di Log Audit.',
         reference: { label: 'Alias Mustahik', value: m.anonymousAlias },
         details: [
           { label: 'Nama Tersamar', value: m.maskedName },

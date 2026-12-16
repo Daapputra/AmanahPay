@@ -635,7 +635,7 @@ router.post('/:id/decide', authenticateJWT, requireRole('admin'), async (req, re
       return res.status(400).json({ error: 'Sumber dana kas syariah wajib dipilih (zakat, infak, sedekah, atau wakaf).' });
     }
     if (!isValidPositiveNumber(approvedAmount) || approvedAmount < 10000) {
-      return res.status(400).json({ error: 'Nominal disetujui minimal Rp 10.000.' });
+      return res.status(400).json({ error: 'Nominal yang diajukan minimal Rp 10.000.' });
     }
 
     // Validasi kecukupan saldo sumber kas secara real-time di backend agar kas tidak minus

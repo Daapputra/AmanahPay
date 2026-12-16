@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Wallet,
   Download,
@@ -12,6 +12,8 @@ import {
   ChevronUp,
   Calculator,
   EyeOff,
+  X,
+  Sparkles,
 } from 'lucide-react';
 import Layout from '../components/Layout';
 import Modal from '../components/Modal';
@@ -26,7 +28,8 @@ import {
   formatThousandID,
   parseDigitsToNumber,
   groupCategoriesByType,
-  STATUS_STYLES, statusLabel, requestTypeLabel } from '../utils/format';
+  STATUS_STYLES, statusLabel, requestTypeLabel
+} from '../utils/format';
 
 const QUICK_NOMINALS = [50000, 100000, 250000, 500000, 1000000];
 
@@ -49,8 +52,14 @@ export default function TransactionsPage() {
   const [isAnonymousPublic, setIsAnonymousPublic] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
-  // Kalkulator Zakat (Muzakki)
+  // Kalkulator Zakat (Muzakki) + Floating Toast & Highlight Form
   const [showCalculator, setShowCalculator] = useState(false);
+  const [fromCalculator, setFromCalculator] = useState(null);
+  const [calcHighlight, setCalcHighlight] = useState(false);
+  const [toast, setToast] = useState({ open: false, title: '', detail: '' });
+  const paymentFormRef = useRef(null);
+  const toastTimerRef = useRef(null);
+  const highlightTimerRef = useRef(null);
 
   // Admin Program Management
   const [showProgramManager, setShowProgramManager] = useState(false);
@@ -107,13 +116,22 @@ export default function TransactionsPage() {
     loadData();
   }, [typeFilter, categoryFilter, statusFilter]);
 
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+    };
+  }, []);
+
   function handleNominalInputChange(e) {
     const formatted = formatThousandID(e.target.value);
     setAmountDisplay(formatted);
+    setFromCalculator(null);
   }
 
   function handleQuickSelectNominal(val) {
     setAmountDisplay(formatThousandID(val));
+    setFromCalculator(null);
   }
 
   async function handleCreateTransaction(e) {
@@ -138,6 +156,7 @@ export default function TransactionsPage() {
       });
       setFeedback(res.message);
       setNotes('');
+      setFromCalculator(null);
       const createdTx = res.transaction;
       setSuccessModal({
         open: true,
@@ -153,12 +172,12 @@ export default function TransactionsPage() {
         ],
         primaryAction: createdTx?.id
           ? {
-              label: 'Lihat Bukti Bayar',
-              onClick: () => {
-                setSuccessModal((prev) => ({ ...prev, open: false }));
-                handleViewReceipt(createdTx.id);
-              },
-            }
+            label: 'Lihat Bukti Bayar',
+            onClick: () => {
+              setSuccessModal((prev) => ({ ...prev, open: false }));
+              handleViewReceipt(createdTx.id);
+            },
+          }
           : null,
       });
       await loadData();
@@ -240,10 +259,30 @@ export default function TransactionsPage() {
     if (matchedCat) {
       setCategoryId(String(matchedCat.id));
     }
-    setFeedback(
-      `Nominal ${formatIDR(amount)} untuk ${label} telah diterapkan otomatis ke formulir pembayaran.`
-    );
+    setFeedback('');
     setShowCalculator(false);
+    setFromCalculator({ amount, label });
+
+    // Aktifkan sorotan (highlight) pada kolom Kategori & Nominal selama 2,6 detik
+    setCalcHighlight(true);
+    if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+    highlightTimerRef.current = setTimeout(() => setCalcHighlight(false), 2600);
+
+    // Tampilkan Floating Toast di pojok kanan atas (otomatis hilang setelah 4,5 detik)
+    setToast({
+      open: true,
+      title: 'Hasil Kalkulator Zakat Diterapkan',
+      detail: `${formatIDR(amount)} · ${label} siap dikirimkan.`,
+    });
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => {
+      setToast((prev) => ({ ...prev, open: false }));
+    }, 4500);
+
+    // Arahkan layar halus ke formulir pembayaran
+    requestAnimationFrame(() => {
+      paymentFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
   }
 
   async function handleViewReceipt(txId) {
@@ -300,11 +339,11 @@ export default function TransactionsPage() {
 
   const filterableCategories = typeFilter
     ? (user?.role === 'admin' && allCategories.length > 0 ? allCategories : categories).filter(
-        (c) => c.ziswaf_type === typeFilter
-      )
+      (c) => c.ziswaf_type === typeFilter
+    )
     : user?.role === 'admin' && allCategories.length > 0
-    ? allCategories
-    : categories;
+      ? allCategories
+      : categories;
   const groupedFilterCategories = groupCategoriesByType(filterableCategories);
 
   return (
@@ -335,171 +374,199 @@ export default function TransactionsPage() {
               <button
                 type="button"
                 onClick={() => setShowCalculator(false)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition ${
-                  !showCalculator
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition ${!showCalculator
                     ? 'bg-[#044E32] text-white shadow-sm'
                     : 'text-slate-600 hover:text-[#044E32]'
-                }`}
+                  }`}
               >
                 <Wallet className="h-3.5 w-3.5" /> Form Pembayaran
               </button>
               <button
                 type="button"
                 onClick={() => setShowCalculator(true)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition ${
-                  showCalculator
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition ${showCalculator
                     ? 'bg-[#044E32] text-white shadow-sm'
                     : 'text-slate-600 hover:text-[#044E32]'
-                }`}
+                  }`}
               >
                 <Calculator className="h-3.5 w-3.5" /> Kalkulator Zakat
               </button>
             </div>
             <p className="text-xs text-slate-500">
-              Bingung menghitung nisab 2,5%? Gunakan <strong className="text-[#044E32]">Kalkulator Zakat</strong>.
+              Bingung menghitung nisab 2,5%? Gunakan{' '}
+              <button
+                type="button"
+                onClick={() => setShowCalculator((prev) => !prev)}
+                className="font-bold text-[#044E32] underline decoration-[#088F5A]/50 underline-offset-2 transition hover:text-[#088F5A]"
+              >
+                Kalkulator Zakat
+              </button>
+              .
             </p>
           </div>
 
           {showCalculator && <ZakatCalculator onApply={handleApplyCalculatedZakat} />}
 
-          <div className="card-amanah mb-8 p-6">
-          <div className="flex items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2.5">
-              <Wallet className="h-5 w-5 text-[#044E32]" />
-              <h2 className="text-base font-bold text-slate-900">
-                Tunaikan Zakat, Infak, Sedekah atau Wakaf
-              </h2>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowCalculator((prev) => !prev)}
-              className="btn-outline py-1.5 px-3 text-xs"
-            >
-              <Calculator className="h-3.5 w-3.5 text-[#044E32]" />
-              {showCalculator ? 'Tutup Kalkulator' : 'Hitung Zakat'}
-            </button>
-          </div>
-
-          <form onSubmit={handleCreateTransaction} className="mt-5 space-y-4">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="sm:col-span-2 lg:col-span-1">
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Kategori & Program ZISWAF
-                </label>
-                <select
-                  value={categoryId}
-                  onChange={(e) => setCategoryId(e.target.value)}
-                  className="input-amanah"
-                >
-                  {groupedActiveCategories.map((group) => (
-                    <optgroup key={group.type} label={group.label}>
-                      {group.items.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
-                {selectedCategoryObj && (
-                  <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">
-                    {selectedCategoryObj.description}
-                  </p>
+          <div
+            ref={paymentFormRef}
+            className={`card-amanah mb-8 p-6 transition-all duration-300 ${calcHighlight ? 'ring-2 ring-[#088F5A]/50 shadow-md' : ''
+              }`}
+          >
+            <div className="flex items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Wallet className="h-5 w-5 text-[#044E32]" />
+                <h2 className="text-base font-bold text-slate-900">
+                  Tunaikan Zakat, Infak, Sedekah atau Wakaf
+                </h2>
+                {fromCalculator && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-[#044E32]">
+                    Terisi dari Kalkulator Zakat
+                  </span>
                 )}
               </div>
-
-              <div className="sm:col-span-2 lg:col-span-1">
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Nominal (Rp)
-                </label>
-                <div className="relative">
-                  <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-sm font-bold text-slate-500">
-                    Rp
-                  </span>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    required
-                    value={amountDisplay}
-                    onChange={handleNominalInputChange}
-                    placeholder="500.000"
-                    className="input-amanah pl-12 font-semibold tabular-nums text-slate-900"
-                  />
-                </div>
-
-                {/* Quick-Select Nominal Buttons */}
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {QUICK_NOMINALS.map((nom) => {
-                    const isSelected = currentNumericAmount === nom;
-                    return (
-                      <button
-                        key={nom}
-                        type="button"
-                        onClick={() => handleQuickSelectNominal(nom)}
-                        className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
-                          isSelected
-                            ? 'border-[#044E32] bg-[#044E32] text-white shadow-sm'
-                            : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-[#044E32]/50 hover:bg-emerald-50/60'
-                        }`}
-                      >
-                        Rp {formatThousandID(nom)}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Metode Pembayaran
-                </label>
-                <select
-                  value={paymentMethod}
-                  onChange={(e) => setPaymentMethod(e.target.value)}
-                  className="input-amanah"
-                >
-                  <option value="Transfer Bank Syariah">Transfer Bank Syariah</option>
-                  <option value="Virtual Account BSI">Virtual Account BSI</option>
-                  <option value="QRIS Syariah">QRIS Syariah</option>
-                  <option value="Dompet Digital">Dompet Digital</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Niat / Catatan (Terenkripsi)
-                </label>
-                <input
-                  type="text"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Doa / catatan pribadi"
-                  className="input-amanah"
-                />
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-3 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-2">
-                <input
-                  id="anonCheck"
-                  type="checkbox"
-                  checked={isAnonymousPublic}
-                  onChange={(e) => setIsAnonymousPublic(e.target.checked)}
-                  className="h-4 w-4 rounded border-slate-300 text-[#044E32]"
-                />
-                <label htmlFor="anonCheck" className="text-xs text-slate-600">
-                  Anonimkan identitas saya pada statistik dan pelaporan eksternal (direkomendasikan).
-                </label>
-              </div>
-
-              <button type="submit" disabled={submitting} className="btn-emerald sm:w-auto">
-                <Lock className="h-4 w-4" />
-                {submitting ? 'Memproses...' : 'Kirim Pembayaran'}
+              <button
+                type="button"
+                onClick={() => setShowCalculator((prev) => !prev)}
+                className="btn-outline py-1.5 px-3 text-xs"
+              >
+                <Calculator className="h-3.5 w-3.5 text-[#044E32]" />
+                {showCalculator ? 'Tutup Kalkulator' : 'Hitung Zakat'}
               </button>
             </div>
-          </form>
-        </div>
+
+            <form onSubmit={handleCreateTransaction} className="mt-5 space-y-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="sm:col-span-2 lg:col-span-1">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Kategori & Program ZISWAF
+                  </label>
+                  <select
+                    value={categoryId}
+                    onChange={(e) => {
+                      setCategoryId(e.target.value);
+                      setFromCalculator(null);
+                    }}
+                    className={`input-amanah transition-all duration-300 ${calcHighlight ? 'border-[#088F5A] bg-emerald-50/70 ring-2 ring-[#088F5A]/40' : ''
+                      }`}
+                  >
+                    {groupedActiveCategories.map((group) => (
+                      <optgroup key={group.type} label={group.label}>
+                        {group.items.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                  {selectedCategoryObj && (
+                    <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">
+                      {selectedCategoryObj.description}
+                    </p>
+                  )}
+                </div>
+
+                <div className="sm:col-span-2 lg:col-span-1">
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <label className="block text-xs font-semibold text-slate-700">
+                      Nominal (Rp)
+                    </label>
+                    {fromCalculator && (
+                      <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-[#044E32]">
+                        <CheckCircle2 className="h-3 w-3" /> Dari Kalkulator
+                      </span>
+                    )}
+                  </div>
+                  <div className="relative">
+                    <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-sm font-bold text-slate-500">
+                      Rp
+                    </span>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      required
+                      value={amountDisplay}
+                      onChange={handleNominalInputChange}
+                      placeholder="500.000"
+                      className={`input-amanah pl-12 font-semibold tabular-nums text-slate-900 transition-all duration-300 ${calcHighlight
+                          ? 'border-[#088F5A] bg-emerald-50/70 ring-2 ring-[#088F5A]/40'
+                          : ''
+                        }`}
+                    />
+                  </div>
+
+                  {/* Quick-Select Nominal Buttons */}
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {QUICK_NOMINALS.map((nom) => {
+                      const isSelected = currentNumericAmount === nom;
+                      return (
+                        <button
+                          key={nom}
+                          type="button"
+                          onClick={() => handleQuickSelectNominal(nom)}
+                          className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${isSelected
+                              ? 'border-[#044E32] bg-[#044E32] text-white shadow-sm'
+                              : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-[#044E32]/50 hover:bg-emerald-50/60'
+                            }`}
+                        >
+                          Rp {formatThousandID(nom)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Metode Pembayaran
+                  </label>
+                  <select
+                    value={paymentMethod}
+                    onChange={(e) => setPaymentMethod(e.target.value)}
+                    className="input-amanah"
+                  >
+                    <option value="Transfer Bank Syariah">Transfer Bank Syariah</option>
+                    <option value="Virtual Account BSI">Virtual Account BSI</option>
+                    <option value="QRIS Syariah">QRIS Syariah</option>
+                    <option value="Dompet Digital">Dompet Digital</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Niat / Catatan (Terenkripsi)
+                  </label>
+                  <input
+                    type="text"
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="Doa / catatan pribadi"
+                    className="input-amanah"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-3 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-2">
+                  <input
+                    id="anonCheck"
+                    type="checkbox"
+                    checked={isAnonymousPublic}
+                    onChange={(e) => setIsAnonymousPublic(e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300 text-[#044E32]"
+                  />
+                  <label htmlFor="anonCheck" className="text-xs text-slate-600">
+                    Anonimkan identitas saya pada statistik dan pelaporan eksternal (direkomendasikan).
+                  </label>
+                </div>
+
+                <button type="submit" disabled={submitting} className="btn-emerald sm:w-auto">
+                  <Lock className="h-4 w-4" />
+                  {submitting ? 'Memproses...' : 'Kirim Pembayaran'}
+                </button>
+              </div>
+            </form>
+          </div>
         </>
       )}
 
@@ -626,11 +693,10 @@ export default function TransactionsPage() {
                           <button
                             type="button"
                             onClick={() => handleToggleProgramActive(item)}
-                            className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
-                              item.is_active
+                            className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${item.is_active
                                 ? 'border-emerald-200 bg-emerald-50 text-[#044E32]'
                                 : 'border-slate-200 bg-slate-200/70 text-slate-600'
-                            }`}
+                              }`}
                           >
                             {item.is_active ? 'Aktif' : 'Nonaktif'}
                           </button>
@@ -733,9 +799,8 @@ export default function TransactionsPage() {
                   <td className="py-3 pr-4 font-bold text-[#044E32]">{formatIDR(tx.amount)}</td>
                   <td className="py-3 pr-4">
                     <span
-                      className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
-                        STATUS_STYLES[tx.paymentStatus] || ''
-                      }`}
+                      className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${STATUS_STYLES[tx.paymentStatus] || ''
+                        }`}
                     >
                       {statusLabel(tx.paymentStatus)}
                     </span>
@@ -877,14 +942,12 @@ export default function TransactionsPage() {
                 role="switch"
                 aria-checked={showFullNameOnReceipt}
                 onClick={() => setShowFullNameOnReceipt((prev) => !prev)}
-                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${
-                  showFullNameOnReceipt ? 'bg-[#044E32]' : 'bg-slate-300'
-                }`}
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${showFullNameOnReceipt ? 'bg-[#044E32]' : 'bg-slate-300'
+                  }`}
               >
                 <span
-                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ${
-                    showFullNameOnReceipt ? 'translate-x-5' : 'translate-x-0'
-                  }`}
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ${showFullNameOnReceipt ? 'translate-x-5' : 'translate-x-0'
+                    }`}
                 />
               </button>
             </div>
@@ -914,6 +977,34 @@ export default function TransactionsPage() {
         details={successModal.details}
         primaryAction={successModal.primaryAction}
       />
+
+      {/* Floating Toast Non-Blocking untuk Feedback Kalkulator Zakat */}
+      {toast.open && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed right-5 top-5 z-50 w-[calc(100%-2.5rem)] max-w-sm overflow-hidden rounded-2xl border border-[#088F5A]/30 bg-white shadow-2xl animate-modal-pop"
+        >
+          <div className="flex items-start gap-3 p-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-[#044E32] ring-1 ring-emerald-200">
+              <CheckCircle2 className="h-5 w-5 text-[#088F5A]" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-bold text-slate-900">{toast.title}</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-slate-600">{toast.detail}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setToast((prev) => ({ ...prev, open: false }))}
+              className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+              aria-label="Tutup notifikasi"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="h-1 w-full bg-gradient-to-r from-[#044E32] via-[#088F5A] to-[#D4A017]" />
+        </div>
+      )}
     </Layout>
   );
 }
