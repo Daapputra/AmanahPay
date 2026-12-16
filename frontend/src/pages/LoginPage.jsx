@@ -5,10 +5,10 @@ import { useAuth } from '../context/AuthContext';
 import Logo from '../components/Logo';
 
 const DEMO_ACCOUNTS = [
-  { label: 'Admin Berwenang (Akses Sensitif)', email: 'admin@amanahzis.demo' },
-  { label: 'Admin Operasional (Tersamar)', email: 'staff@amanahzis.demo' },
-  { label: 'Muzakki Demo 1', email: 'muzakki1@amanahzis.demo' },
-  { label: 'Mustahik Demo 1', email: 'mustahik1@amanahzis.demo' },
+  { label: 'Admin Berwenang (Akses Sensitif)', email: 'admin@amanahpay.demo' },
+  { label: 'Admin Operasional (Tersamar)', email: 'staff@amanahpay.demo' },
+  { label: 'Muzakki Demo 1', email: 'muzakki1@amanahpay.demo' },
+  { label: 'Mustahik Demo 1', email: 'mustahik1@amanahpay.demo' },
 ];
 
 export default function LoginPage() {
@@ -51,7 +51,7 @@ export default function LoginPage() {
           <div className="flex items-center gap-3">
             <Logo size="md" withText={false} />
             <div>
-              <h1 className="text-xl font-bold text-slate-900">Masuk ke AmanahZIS</h1>
+              <h1 className="text-xl font-bold text-slate-900">Masuk ke AmanahPay</h1>
               <p className="text-xs text-slate-500">Platform ZISWAF Berbasis Privasi · JWT & RBAC</p>
             </div>
           </div>

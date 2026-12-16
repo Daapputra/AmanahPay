@@ -173,7 +173,7 @@ router.get('/export', authenticateJWT, async (req, res) => {
 
     return res.json({
       exportedAt: new Date().toISOString(),
-      platform: 'AmanahZIS – Platform ZISWAF Berbasis Privasi',
+      platform: 'AmanahPay – Platform ZISWAF Berbasis Privasi',
       data: snapshot,
     });
   } catch (err) {
@@ -263,7 +263,7 @@ router.patch('/requests/:id/process', authenticateJWT, requireRole('admin'), asy
     const pr = prRes.rows[0];
 
     if (decision === 'completed' && pr.request_type === 'deletion') {
-      const anonEmail = `deleted_${pr.user_id}_${Date.now()}@anonymized.amanahzis.local`;
+      const anonEmail = `deleted_${pr.user_id}_${Date.now()}@anonymized.amanahpay.local`;
       await pool.query(
         `UPDATE users SET email = $1, is_active = FALSE, is_anonymized = TRUE, updated_at = CURRENT_TIMESTAMP WHERE id = $2`,
         [anonEmail, pr.user_id]

@@ -39,7 +39,7 @@ if (env.NODE_ENV !== 'test') {
 app.get('/api/health', (_req, res) => {
   res.json({
     status: 'ok',
-    service: 'AmanahZIS API',
+    service: 'AmanahPay API',
     dbMode: getDbMode(),
     encryption: 'AES-256-GCM',
   });

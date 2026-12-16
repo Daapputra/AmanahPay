@@ -393,7 +393,7 @@ router.get('/:id/receipt', authenticateJWT, requireRole('admin', 'muzakki'), asy
     return res.json({
       receipt: {
         receiptNumber: row.receipt_number,
-        issuedBy: 'AmanahZIS – Platform ZISWAF Digital Amanah',
+        issuedBy: 'AmanahPay – Platform ZISWAF Digital Amanah',
         muzakkiAlias: row.anonymous_alias,
         muzakkiName,
         categoryCode: row.category_code,

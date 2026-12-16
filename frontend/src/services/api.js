@@ -1,13 +1,15 @@
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
 
 export function getStoredToken() {
-  return sessionStorage.getItem('amanahzis_token') || '';
+  return sessionStorage.getItem('amanahpay_token') || sessionStorage.getItem('amanahzis_token') || '';
 }
 
 export function setStoredToken(token) {
   if (token) {
-    sessionStorage.setItem('amanahzis_token', token);
+    sessionStorage.setItem('amanahpay_token', token);
+    sessionStorage.removeItem('amanahzis_token');
   } else {
+    sessionStorage.removeItem('amanahpay_token');
     sessionStorage.removeItem('amanahzis_token');
   }
 }

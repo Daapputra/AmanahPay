@@ -1,6 +1,6 @@
 import React from 'react';
 
-export const LOGO_SRC = '/logo_AmanahZIS.png';
+export const LOGO_SRC = '/logo_AmanahPay.png';
 
 const SIZE_MAP = {
   sm: { box: 'h-9 w-9', pad: 'p-1', text: 'text-base', sub: 'text-[10px]' },
@@ -10,7 +10,7 @@ const SIZE_MAP = {
 };
 
 /**
- * Logo resmi AmanahZIS.
+ * Logo resmi AmanahPay.
  * - Selalu dibungkus wadah putih membulat agar latar putih logo menyatu rapi,
  *   baik di atas latar terang maupun latar hijau/gelap.
  * - `tone="light"` dipakai saat teks berada di atas latar gelap/hijau.
@@ -34,7 +34,7 @@ export default function Logo({
       >
         <img
           src={LOGO_SRC}
-          alt="Logo AmanahZIS"
+          alt="Logo AmanahPay"
           className="h-full w-full object-contain"
           draggable="false"
         />
@@ -42,7 +42,7 @@ export default function Logo({
       {withText && (
         <div className="min-w-0 leading-tight">
           <span className={`block font-extrabold tracking-tight ${s.text} ${titleColor}`}>
-            Amanah<span className={accentColor}>ZIS</span>
+            Amanah<span className={accentColor}>Pay</span>
           </span>
           {subtitle && (
             <span className={`block truncate font-medium ${s.sub} ${subColor}`}>{subtitle}</span>

@@ -331,7 +331,7 @@ export default function AssistancePage() {
     const approvedAmount = parseDigitsToNumber(decisionModal.approvedAmountDisplay);
 
     if (isApprove && (!Number.isInteger(approvedAmount) || approvedAmount < 10000)) {
-      setError('Nominal disetujui minimal Rp 10.000.');
+      setError('Nominal yang diajukan minimal Rp 10.000.');
       return;
     }
 
@@ -359,7 +359,7 @@ export default function AssistancePage() {
             { label: 'No. Pengajuan', value: targetApp.applicationCode },
             { label: 'Program Bantuan', value: targetApp.assistanceProgram },
             { label: 'Sumber Dana Kas', value: FUNDING_SOURCE_LABEL[decisionModal.fundingSource] || decisionModal.fundingSource },
-            { label: 'Nominal Disetujui', value: formatIDR(approvedAmount), highlight: true },
+            { label: 'Nominal yang Diajukan', value: formatIDR(approvedAmount), highlight: true },
             { label: 'Status', value: statusLabel('disbursed') },
           ],
         });
@@ -897,7 +897,7 @@ export default function AssistancePage() {
             <thead>
               <tr className="border-b border-slate-200 text-xs text-slate-500">
                 <th className="py-2 pr-4">Kode</th>
-                <th className="py-2 pr-4">Penerima</th>
+                <th className="py-2 pr-4">Mustahik</th>
                 <th className="py-2 pr-4">Sumber Kas & Program</th>
                 <th className="py-2 pr-4">Nominal</th>
                 <th className="py-2 pr-4">Status</th>
@@ -1087,7 +1087,7 @@ export default function AssistancePage() {
                         Saldo tersedia pada{' '}
                         <strong>{FUNDING_SOURCE_LABEL[decisionModal.fundingSource]}</strong> saat ini{' '}
                         <strong className="tabular-nums">{formatIDR(selectedSourceAvailable)}</strong>,
-                        sedangkan nominal disetujui{' '}
+                        sedangkan nominal yang diajukan{' '}
                         <strong className="tabular-nums">{formatIDR(parsedApprovedAmount)}</strong>.
                         Pilih sumber kas lain yang mencukupi atau sesuaikan nominal penyaluran.
                       </p>
@@ -1114,7 +1114,7 @@ export default function AssistancePage() {
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label className="mb-1 block text-xs font-semibold text-slate-700">
-                      Nominal Disetujui (Rp)
+                      Nominal yang Diajukan (Rp)
                     </label>
                     <div className="relative">
                       <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-sm font-bold text-slate-500">

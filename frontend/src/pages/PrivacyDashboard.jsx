@@ -43,12 +43,12 @@ export default function PrivacyDashboard() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `amanahzis-personal-data-${user?.displayAlias || 'user'}.json`;
+      a.download = `amanahpay-personal-data-${user?.displayAlias || 'user'}.json`;
       document.body.appendChild(a);
       a.click();
       a.remove();
       window.URL.revokeObjectURL(url);
-      setFeedback('Ekspor data pribadi (JSON) berhasil diunduh dan tercatat pada riwayat.');
+      setFeedback('Ekspor data pribadi berhasil diunduh dan tercatat pada riwayat.');
       await loadOverview();
     } catch (err) {
       setError(err.message);
@@ -101,7 +101,7 @@ export default function PrivacyDashboard() {
         </div>
 
         <button type="button" onClick={handleExportData} className="btn-emerald">
-          <Download className="h-4 w-4" /> Ekspor Data Pribadi (JSON)
+          <Download className="h-4 w-4" /> Ekspor Data Pribadi
         </button>
       </div>
 
@@ -210,9 +210,8 @@ export default function PrivacyDashboard() {
                   <p className="text-[11px] text-slate-400">{formatDateTime(pr.created_at)}</p>
                 </div>
                 <span
-                  className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
-                    STATUS_STYLES[pr.status] || ''
-                  }`}
+                  className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${STATUS_STYLES[pr.status] || ''
+                    }`}
                 >
                   {statusLabel(pr.status)}
                 </span>

@@ -5,8 +5,8 @@ async function seedDatabase(pool) {
   // 1. Seed roles
   const rolesData = [
     ['admin', 'Pengelola lembaga ZISWAF dengan kontrol verifikasi, penyaluran, dan audit'],
-    ['muzakki', 'Donatur / pembayar zakat, infak, sedekah, dan wakaf'],
-    ['mustahik', 'Penerima manfaat zakat yang berhak berdasarkan 8 asnaf'],
+    ['muzakki', 'Muzakki yang menunaikan zakat, infak, sedekah, dan wakaf'],
+    ['mustahik', 'Mustahik yang berhak atas penyaluran zakat berdasarkan 8 asnaf'],
   ];
 
   for (const [name, description] of rolesData) {
@@ -64,6 +64,22 @@ async function seedDatabase(pool) {
     }
   }
 
+  // Sinkronkan email demo lama (@amanahzis.demo -> @amanahpay.demo) pada database yang sudah berjalan
+  const demoEmailMigrations = [
+    ['admin@amanahzis.demo', 'admin@amanahpay.demo'],
+    ['staff@amanahzis.demo', 'staff@amanahpay.demo'],
+    ['muzakki1@amanahzis.demo', 'muzakki1@amanahpay.demo'],
+    ['muzakki2@amanahzis.demo', 'muzakki2@amanahpay.demo'],
+    ['mustahik1@amanahzis.demo', 'mustahik1@amanahpay.demo'],
+    ['mustahik2@amanahzis.demo', 'mustahik2@amanahpay.demo'],
+  ];
+  for (const [oldEmail, newEmail] of demoEmailMigrations) {
+    const hasNew = await pool.query('SELECT id FROM users WHERE email = $1', [newEmail]);
+    if (hasNew.rowCount === 0) {
+      await pool.query('UPDATE users SET email = $1 WHERE email = $2', [newEmail, oldEmail]);
+    }
+  }
+
   // Skip user/transaction seeding if users already exist
   const usersCount = await pool.query('SELECT COUNT(*) AS total FROM users');
   if (Number(usersCount.rows[0].total) > 0) {
@@ -82,42 +98,42 @@ async function seedDatabase(pool) {
   const adminUtamaRes = await pool.query(
     `INSERT INTO users (role_id, email, password_hash, display_alias, can_view_sensitive, is_active)
      VALUES ($1, $2, $3, $4, $5, TRUE) RETURNING id`,
-    [roleMap.admin, 'admin@amanahzis.demo', demoPasswordHash, 'ADM-UTAMA-01', true]
+    [roleMap.admin, 'admin@amanahpay.demo', demoPasswordHash, 'ADM-UTAMA-01', true]
   );
   const adminUtamaId = adminUtamaRes.rows[0].id;
 
   const adminOpsRes = await pool.query(
     `INSERT INTO users (role_id, email, password_hash, display_alias, can_view_sensitive, is_active)
      VALUES ($1, $2, $3, $4, $5, TRUE) RETURNING id`,
-    [roleMap.admin, 'staff@amanahzis.demo', demoPasswordHash, 'ADM-OPS-02', false]
+    [roleMap.admin, 'staff@amanahpay.demo', demoPasswordHash, 'ADM-OPS-02', false]
   );
   const adminOpsId = adminOpsRes.rows[0].id;
 
   const muzakki1Res = await pool.query(
     `INSERT INTO users (role_id, email, password_hash, display_alias, can_view_sensitive, is_active)
      VALUES ($1, $2, $3, $4, FALSE, TRUE) RETURNING id`,
-    [roleMap.muzakki, 'muzakki1@amanahzis.demo', demoPasswordHash, generateAlias('MZ', 1041)]
+    [roleMap.muzakki, 'muzakki1@amanahpay.demo', demoPasswordHash, generateAlias('MZ', 1041)]
   );
   const muzakki1Id = muzakki1Res.rows[0].id;
 
   const muzakki2Res = await pool.query(
     `INSERT INTO users (role_id, email, password_hash, display_alias, can_view_sensitive, is_active)
      VALUES ($1, $2, $3, $4, FALSE, TRUE) RETURNING id`,
-    [roleMap.muzakki, 'muzakki2@amanahzis.demo', demoPasswordHash, generateAlias('MZ', 1042)]
+    [roleMap.muzakki, 'muzakki2@amanahpay.demo', demoPasswordHash, generateAlias('MZ', 1042)]
   );
   const muzakki2Id = muzakki2Res.rows[0].id;
 
   const mustahik1Res = await pool.query(
     `INSERT INTO users (role_id, email, password_hash, display_alias, can_view_sensitive, is_active)
      VALUES ($1, $2, $3, $4, FALSE, TRUE) RETURNING id`,
-    [roleMap.mustahik, 'mustahik1@amanahzis.demo', demoPasswordHash, generateAlias('MH', 2081)]
+    [roleMap.mustahik, 'mustahik1@amanahpay.demo', demoPasswordHash, generateAlias('MH', 2081)]
   );
   const mustahik1Id = mustahik1Res.rows[0].id;
 
   const mustahik2Res = await pool.query(
     `INSERT INTO users (role_id, email, password_hash, display_alias, can_view_sensitive, is_active)
      VALUES ($1, $2, $3, $4, FALSE, TRUE) RETURNING id`,
-    [roleMap.mustahik, 'mustahik2@amanahzis.demo', demoPasswordHash, generateAlias('MH', 2082)]
+    [roleMap.mustahik, 'mustahik2@amanahpay.demo', demoPasswordHash, generateAlias('MH', 2082)]
   );
   const mustahik2Id = mustahik2Res.rows[0].id;
 
@@ -295,7 +311,7 @@ async function seedDatabase(pool) {
 
   // 10. Seed initial Audit Logs
   const auditSeeds = [
-    [adminUtamaId, 'admin', 'SYSTEM_SEED', 'system', 'init', false, 'Inisialisasi data demo AmanahZIS dengan enkripsi AES-256-GCM'],
+    [adminUtamaId, 'admin', 'SYSTEM_SEED', 'system', 'init', false, 'Inisialisasi data demo AmanahPay dengan enkripsi AES-256-GCM'],
     [muzakki1Id, 'muzakki', 'CREATE_TRANSACTION', 'transactions', 'ZIS-2026-0001', false, 'Pembayaran Zakat Penghasilan sebesar Rp 2.500.000'],
     [adminUtamaId, 'admin', 'VERIFY_TRANSACTION', 'transactions', 'ZIS-2026-0001', false, 'Verifikasi pembayaran zakat ZIS-2026-0001'],
     [adminUtamaId, 'admin', 'VIEW_SENSITIVE_DATA', 'mustahik_profiles', String(mustahik1Id), true, 'Akses dekripsi data ekonomi untuk verifikasi pengajuan BANT-2026-0001'],
@@ -306,7 +322,7 @@ async function seedDatabase(pool) {
   for (const [actorId, actorRole, action, resType, resId, isSens, details] of auditSeeds) {
     await pool.query(
       `INSERT INTO audit_logs (actor_user_id, actor_role, action, resource_type, resource_id, is_sensitive_access, details, ip_address, user_agent)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, '127.0.0.1', 'AmanahZIS-Seeder/1.0')`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, '127.0.0.1', 'AmanahPay-Seeder/1.0')`,
       [actorId, actorRole, action, resType, resId, isSens, details]
     );
   }

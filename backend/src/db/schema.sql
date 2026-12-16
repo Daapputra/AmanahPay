@@ -1,4 +1,4 @@
--- AmanahZIS PostgreSQL Database Schema (10 Core Tables)
+-- AmanahPay PostgreSQL Database Schema (10 Core Tables)
 -- Prinsip Digital Amanah: Data sensitif (NIK, nama lengkap, alamat, telepon, kondisi ekonomi)
 -- dienkripsi di layer aplikasi menggunakan AES-256-GCM sebelum disimpan.
 

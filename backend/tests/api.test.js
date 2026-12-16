@@ -29,10 +29,10 @@ test.before(async () => {
     return res.body.token;
   };
 
-  adminToken = await loginAs('admin@amanahzis.demo');
-  staffToken = await loginAs('staff@amanahzis.demo');
-  muzakki1Token = await loginAs('muzakki1@amanahzis.demo');
-  mustahik1Token = await loginAs('mustahik1@amanahzis.demo');
+  adminToken = await loginAs('admin@amanahpay.demo');
+  staffToken = await loginAs('staff@amanahpay.demo');
+  muzakki1Token = await loginAs('muzakki1@amanahpay.demo');
+  mustahik1Token = await loginAs('mustahik1@amanahpay.demo');
 });
 
 test.after(async () => {
@@ -66,7 +66,7 @@ test('3. Registration enforces role restrictions (blocks self-registering as adm
   const blocked = await request(app).post('/api/auth/register').send({
     role: 'admin',
     fullName: 'Fake Admin',
-    email: 'fakeadmin@amanahzis.demo',
+    email: 'fakeadmin@amanahpay.demo',
     password: 'Password123!',
   });
   assert.equal(blocked.status, 400);
@@ -74,7 +74,7 @@ test('3. Registration enforces role restrictions (blocks self-registering as adm
   const regMuzakki = await request(app).post('/api/auth/register').send({
     role: 'muzakki',
     fullName: 'Zaid Al-Khair',
-    email: 'zaid.demo@amanahzis.demo',
+    email: 'zaid.demo@amanahpay.demo',
     password: 'Password123!',
     nik: '3201010000005555',
     phone: '081234567890',
@@ -208,7 +208,7 @@ test('7. Privacy Dashboard export, deletion request & anonymization + immutable 
   const reg = await request(app).post('/api/auth/register').send({
     role: 'muzakki',
     fullName: 'Fulan Disposable',
-    email: 'disposable@amanahzis.demo',
+    email: 'disposable@amanahpay.demo',
     password: 'Password123!',
   });
   assert.equal(reg.status, 201);
@@ -237,7 +237,7 @@ test('7. Privacy Dashboard export, deletion request & anonymization + immutable 
   // Deleted/anonymized user can no longer log in
   const loginAgain = await request(app)
     .post('/api/auth/login')
-    .send({ email: 'disposable@amanahzis.demo', password: 'Password123!' });
+    .send({ email: 'disposable@amanahpay.demo', password: 'Password123!' });
   assert.equal(loginAgain.status, 401);
 
   // Audit logs contain sensitive access and are immutable
