@@ -71,24 +71,22 @@ export default function ZakatCalculator({ onApply }) {
           <button
             type="button"
             onClick={() => setTab('penghasilan')}
-            className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
-              tab === 'penghasilan'
+            className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${tab === 'penghasilan'
                 ? 'bg-[#044E32] text-white shadow-sm'
                 : 'text-slate-600 hover:text-[#044E32]'
-            }`}
+              }`}
           >
             Zakat Penghasilan (2,5%)
           </button>
           <button
             type="button"
             onClick={() => setTab('maal')}
-            className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
-              tab === 'maal'
+            className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${tab === 'maal'
                 ? 'bg-[#044E32] text-white shadow-sm'
                 : 'text-slate-600 hover:text-[#044E32]'
-            }`}
+              }`}
           >
-            Zakat Maal / Emas (2,5%)
+            Zakat Maal (2,5%)
           </button>
         </div>
       </div>
