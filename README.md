@@ -1,6 +1,6 @@
-# AmanahZIS – Platform ZISWAF Berbasis Privasi
+# AmanahPay – Platform ZISWAF Berbasis Privasi
 
-**AmanahZIS** adalah aplikasi web pengelolaan **Zakat, Infak, Sedekah, dan Wakaf (ZISWAF)** yang dirancang dengan pendekatan *privacy-by-design* berdasarkan prinsip **Digital Amanah dalam Islam** (*QS. An-Nisa: 58*, *Hifz al-Nafs*, *Hifz al-Irdh*, dan *Larangan Tajassus*).
+**AmanahPay** adalah aplikasi web pengelolaan **Zakat, Infak, Sedekah, dan Wakaf (ZISWAF)** yang dirancang dengan pendekatan *privacy-by-design* berdasarkan prinsip **Digital Amanah dalam Islam** (*QS. An-Nisa: 58*, *Hifz al-Nafs*, *Hifz al-Irdh*, dan *Larangan Tajassus*).
 
 ---
 
@@ -147,7 +147,7 @@ npm run dev
 ```
 Jika berhasil, akan tampil:
 ```text
-AmanahZIS Backend berjalan di http://localhost:5000 (DB Mode: postgres)
+AmanahPay Backend berjalan di http://localhost:5000 (DB Mode: postgres)
 ```
 *(Saat pertama kali menyala, sistem otomatis menjalankan migrasi kolom, menyinkronkan 22 program ZISWAF, dan mengisi akun demonstrasi fiktif).*
 
@@ -165,17 +165,17 @@ Jika berhasil, akan tampil URL lokal **`http://localhost:5173`**.
 
 1. **Cek Health Backend:** Buka `http://localhost:5000/api/health` di browser. Hasil yang benar:
    ```json
-   {"status":"ok","service":"AmanahZIS API","dbMode":"postgres","encryption":"AES-256-GCM"}
+   {"status":"ok","service":"AmanahPay API","dbMode":"postgres","encryption":"AES-256-GCM"}
    ```
 2. **Buka Aplikasi Web:** Kunjungi **`http://localhost:5173`**.
 3. **Coba Login Cepat:** Klik **Masuk** → pilih salah satu **Akun Demonstrasi Cepat** di bawah form login (password semua akun demo: **`AmanahDemo#2026`**):
 
 | Peran | Email | Hak Akses |
 |---|---|---|
-| Admin Berwenang | `admin@amanahzis.demo` | Akses penuh, verifikasi transaksi, sumber kas syariah, dekripsi data sensitif ter-audit, & Log Audit |
-| Admin Operasional | `staff@amanahzis.demo` | Hanya melihat data tersamar (`can_view_sensitive = false`), ditolak (`403`) saat mencoba dekripsi |
-| Muzakki 1 | `muzakki1@amanahzis.demo` | Kalkulator Zakat, bayar 22 program ZISWAF, riwayat pribadi, unduh bukti bayar anonim, & Dasbor Privasi |
-| Mustahik 1 | `mustahik1@amanahzis.demo` | Ajukan 8 program bantuan, isi kondisi ekonomi terenkripsi, unggah dokumen, & pantau riwayat pengajuan |
+| Admin Berwenang | `admin@amanahpay.demo` | Akses penuh, verifikasi transaksi, sumber kas syariah, dekripsi data sensitif ter-audit, & Log Audit |
+| Admin Operasional | `staff@amanahpay.demo` | Hanya melihat data tersamar (`can_view_sensitive = false`), ditolak (`403`) saat mencoba dekripsi |
+| Muzakki 1 | `muzakki1@amanahpay.demo` | Kalkulator Zakat, bayar 22 program ZISWAF, riwayat pribadi, unduh bukti bayar anonim, & Dasbor Privasi |
+| Mustahik 1 | `mustahik1@amanahpay.demo` | Ajukan 8 program bantuan, isi kondisi ekonomi terenkripsi, unggah dokumen, & pantau riwayat pengajuan |
 
 ---
 

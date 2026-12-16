@@ -36,7 +36,7 @@ export default function LandingPage() {
   const islamicPrinciples = [
     {
       title: 'QS. An-Nisa Ayat 58 (Prinsip Amanah)',
-      desc: 'Allah memerintahkan agar menyampaikan amanah kepada yang berhak dan menetapkan hukum secara adil. AmanahZIS memperlakukan dana umat dan data pribadi sebagai amanah yang wajib dijaga integritasnya.',
+      desc: 'Allah memerintahkan agar menyampaikan amanah kepada yang berhak dan menetapkan hukum secara adil. AmanahPay memperlakukan dana umat dan data pribadi sebagai amanah yang wajib dijaga integritasnya.',
       icon: Scale,
     },
     {
@@ -151,7 +151,7 @@ export default function LandingPage() {
                 <span className="font-['Lora'] italic font-bold text-[#FDE68A]">Privasi Terjaga</span>
               </h1>
               <p className="mt-5 max-w-2xl text-base leading-relaxed text-emerald-50/90 sm:text-lg">
-                Wujudkan kepedulian sosial secara transparan tanpa mengorbankan privasi. AmanahZIS
+                Wujudkan kepedulian sosial secara transparan tanpa mengorbankan privasi. AmanahPay
                 melindungi kerahasiaan identitas donatur serta menjaga martabat setiap penerima
                 manfaat melalui sistem keamanan terenkripsi.
               </p>
@@ -210,7 +210,7 @@ export default function LandingPage() {
               Transparansi Amanah & Terbuka
             </span>
             <h2 className="mt-1 font-['Plus_Jakarta_Sans'] text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-              Ringkasan Dana Umat AmanahZIS
+              Ringkasan Dana Umat AmanahPay
             </h2>
             <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
               Pantau penghimpunan dan penyaluran dana umat secara terbuka dalam angka agregat, tanpa
@@ -332,7 +332,7 @@ export default function LandingPage() {
             Perlindungan Data Sejak Awal
           </span>
           <h2 className="mt-1 font-['Plus_Jakarta_Sans'] text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            Keunggulan Perlindungan Privasi AmanahZIS
+            Keunggulan Perlindungan Privasi AmanahPay
           </h2>
           <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
             Kami merancang setiap langkah transaksi agar kerahasiaan donatur dan kehormatan penerima
@@ -401,7 +401,7 @@ export default function LandingPage() {
               </h2>
             </div>
             <p className="max-w-md text-sm leading-relaxed text-emerald-100/90">
-              Setiap perlindungan keamanan di AmanahZIS lahir dari nilai maqashid syariah dan etika
+              Setiap perlindungan keamanan di AmanahPay lahir dari nilai maqashid syariah dan etika
               amanah dalam melayani sesama di era digital.
             </p>
           </div>
@@ -462,7 +462,7 @@ export default function LandingPage() {
       {/* Footer */}
       <footer className="border-t border-emerald-900/10 bg-white py-8">
         <div className="mx-auto flex max-w-7xl flex-col sm:flex-row items-center justify-between gap-4 px-4 sm:px-8 text-xs text-slate-500">
-          <p>© 2026 AmanahZIS – Platform ZISWAF Berbasis Prinsip Digital Amanah.</p>
+          <p>© 2026 AmanahPay – Platform ZISWAF Berbasis Prinsip Digital Amanah.</p>
           <p>Data demonstrasi menggunakan entitas fiktif (bukan data pribadi asli).</p>
         </div>
       </footer>

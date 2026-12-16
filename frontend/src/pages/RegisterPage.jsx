@@ -61,7 +61,7 @@ export default function RegisterPage() {
           <div className="flex items-center gap-3">
             <Logo size="md" withText={false} />
             <div>
-              <h1 className="text-xl font-bold text-slate-900">Registrasi Akun AmanahZIS</h1>
+              <h1 className="text-xl font-bold text-slate-900">Registrasi Akun AmanahPay</h1>
               <p className="text-xs text-slate-500">Data sensitif dienkripsi AES-256-GCM sebelum disimpan</p>
             </div>
           </div>

@@ -1,7 +1,7 @@
-# Arsitektur Sistem AmanahZIS – Privacy-First ZISWAF Platform
+# Arsitektur Sistem AmanahPay – Privacy-First ZISWAF Platform
 
 ## 1. Analisis Kebutuhan & Prinsip Digital Amanah
-AmanahZIS adalah platform pengelolaan Zakat, Infak, Sedekah, dan Wakaf (ZISWAF) berbasis web yang menempatkan perlindungan data pribadi sebagai prinsip utama sesuai nilai Islam (*Digital Amanah*):
+AmanahPay adalah platform pengelolaan Zakat, Infak, Sedekah, dan Wakaf (ZISWAF) berbasis web yang menempatkan perlindungan data pribadi sebagai prinsip utama sesuai nilai Islam (*Digital Amanah*):
 - **QS. An-Nisa ayat 58**: Amanah dalam mengelola dana umat dan data pribadi pemilik hak.
 - **Hifz al-Nafs**: Melindungi keselamatan dan kerentanan sosial/ekonomi mustahik maupun keselamatan muzakki.
 - **Hifz al-Irdh**: Menjaga kehormatan serta martabat mustahik dengan menyembunyikan kondisi kemiskinan/ekonominya dari publik.

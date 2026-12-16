@@ -264,7 +264,7 @@ export default function TransactionsPage() {
 
     const content = [
       '====================================================',
-      '        BUKTI PEMBAYARAN ZISWAF - AMANAHZIS         ',
+      '        BUKTI PEMBAYARAN ZISWAF - AMANAHPAY         ',
       '====================================================',
       `No. Bukti      : ${receipt.receiptNumber}`,
       `Muzakki        : ${donorLabel}`,

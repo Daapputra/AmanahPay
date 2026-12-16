@@ -15,10 +15,10 @@ async function startServer() {
     }
 
     app.listen(env.PORT, () => {
-      console.log(`AmanahZIS Backend berjalan di http://localhost:${env.PORT} (DB Mode: ${mode})`);
+      console.log(`AmanahPay Backend berjalan di http://localhost:${env.PORT} (DB Mode: ${mode})`);
     });
   } catch (err) {
-    console.error('Gagal memulai server AmanahZIS:', err.message);
+    console.error('Gagal memulai server AmanahPay:', err.message);
     process.exit(1);
   }
 }

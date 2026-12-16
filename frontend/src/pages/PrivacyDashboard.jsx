@@ -43,7 +43,7 @@ export default function PrivacyDashboard() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `amanahzis-personal-data-${user?.displayAlias || 'user'}.json`;
+      a.download = `amanahpay-personal-data-${user?.displayAlias || 'user'}.json`;
       document.body.appendChild(a);
       a.click();
       a.remove();
